@@ -13,8 +13,10 @@ public class User : BaseEntity
 
     public string Email { get; private set; } = null!;
 
+    // Solo el hash BCrypt, nunca la contrasena en texto plano
     public string PasswordHash { get; private set; } = null!;
 
+    // EF Core necesita un constructor sin parametros para materializar la entidad
     private User()
     {
     }
@@ -36,8 +38,8 @@ public class User : BaseEntity
             throw new BusinessRuleException(PasswordHashRequiredMessage);
         }
 
-        Name = name;
-        Email = email;
+        Name = name.Trim();
+        Email = email.Trim().ToLowerInvariant();
         PasswordHash = passwordHash;
     }
 }
