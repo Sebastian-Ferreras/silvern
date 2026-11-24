@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Silvern.Application.Exceptions;
 using Silvern.Domain.Exceptions;
+// Evita la ambiguedad con System.ComponentModel.DataAnnotations.ValidationException
 using ValidationException = Silvern.Application.Exceptions.ValidationException;
 
 namespace Silvern.Api.ExceptionHandling;
@@ -23,6 +24,7 @@ public sealed class GlobalExceptionHandler(
         Exception exception,
         CancellationToken cancellationToken)
     {
+        // El cliente cerro la conexion: no es un error del servidor, asi que no se registra ni se escribe cuerpo
         if (exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested)
         {
             httpContext.Response.StatusCode = ClientClosedRequestStatusCode;
@@ -54,6 +56,7 @@ public sealed class GlobalExceptionHandler(
             UnauthorizedException => Create(StatusCodes.Status401Unauthorized, UnauthorizedTitle, exception.Message),
             NotFoundException => Create(StatusCodes.Status404NotFound, NotFoundTitle, exception.Message),
             ConflictException => Create(StatusCodes.Status409Conflict, ConflictTitle, exception.Message),
+            // Sin detalle en el 500 para no filtrar mensajes internos al cliente
             _ => Create(StatusCodes.Status500InternalServerError, UnexpectedErrorTitle, null)
         };
 
