@@ -7,7 +7,7 @@ public class User : BaseEntity
 {
     private const string NameRequiredMessage = "El nombre es obligatorio";
     private const string EmailRequiredMessage = "El correo es obligatorio";
-    private const string PasswordHashRequiredMessage = "El hash de la contrasena es obligatorio";
+    private const string PasswordHashRequiredMessage = "El hash de la contraseña es obligatorio";
 
     public string Name { get; private set; } = null!;
 

@@ -2,7 +2,7 @@ namespace Silvern.Application.Exceptions;
 
 public class ValidationException : Exception
 {
-    private const string DefaultMessage = "Uno o mas campos no son validos";
+    private const string DefaultMessage = "Uno o más campos no son válidos";
 
     public IReadOnlyDictionary<string, string[]> Errors { get; }
 
