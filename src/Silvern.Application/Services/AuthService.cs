@@ -20,6 +20,7 @@ public class AuthService(
     IValidator<RegisterRequest> registerValidator,
     IValidator<LoginRequest> loginValidator) : IAuthService
 {
+    // Se verifica contra este hash cuando el correo no existe, para que el tiempo de respuesta no revele que correos estan registrados
     private const string DummyPasswordHash = "$2a$12$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234";
     private const string EmailAlreadyRegisteredMessage = "Ya existe una cuenta con ese correo";
     private const string InvalidCredentialsMessage = "Correo o contraseña incorrectos";
