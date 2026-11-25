@@ -1,7 +1,9 @@
 using DotNetEnv;
 using Silvern.Api.ExceptionHandling;
 using Silvern.Api.Extensions;
+using Silvern.Api.Security;
 using Silvern.Application;
+using Silvern.Application.Interfaces.Security;
 using Silvern.Infrastructure;
 
 Env.TraversePath().Load();
@@ -10,6 +12,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
