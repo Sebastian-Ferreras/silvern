@@ -8,27 +8,37 @@ using Silvern.Domain.Entities;
 
 namespace Silvern.Infrastructure.Security;
 
-public class JwtTokenService(IOptions<JwtOptions> options) : ITokenService
+public class JwtTokenService : ITokenService
 {
-    private readonly JwtOptions _options = options.Value;
+    private readonly JwtOptions _options;
+    private readonly TimeProvider _timeProvider;
     private readonly JsonWebTokenHandler _handler = new();
+    private readonly SigningCredentials _credentials;
+
+    public JwtTokenService(IOptions<JwtOptions> options, TimeProvider timeProvider)
+    {
+        _options = options.Value;
+        _timeProvider = timeProvider;
+
+        // El servicio es singleton y la clave no cambia: se construye una sola vez
+        var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Key));
+        _credentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);
+    }
 
     public TokenResult GenerateToken(User user)
     {
-        var expiresAt = DateTime.UtcNow.AddMinutes(_options.ExpirationMinutes);
-        var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Key));
+        var expiresAt = _timeProvider.GetUtcNow().UtcDateTime.AddMinutes(_options.ExpirationMinutes);
 
         var descriptor = new SecurityTokenDescriptor
         {
             Claims = new Dictionary<string, object>
             {
-                [JwtRegisteredClaimNames.Sub] = user.Id.ToString(CultureInfo.InvariantCulture),
-                [JwtRegisteredClaimNames.Email] = user.Email
+                [JwtRegisteredClaimNames.Sub] = user.Id.ToString(CultureInfo.InvariantCulture)
             },
             Issuer = _options.Issuer,
             Audience = _options.Audience,
             Expires = expiresAt,
-            SigningCredentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256)
+            SigningCredentials = _credentials
         };
 
         return new TokenResult(_handler.CreateToken(descriptor), expiresAt);
