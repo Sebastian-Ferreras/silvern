@@ -1,7 +1,10 @@
+using DotNetEnv;
 using Silvern.Api.ExceptionHandling;
 using Silvern.Api.Extensions;
 using Silvern.Application;
 using Silvern.Infrastructure;
+
+Env.TraversePath().Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
