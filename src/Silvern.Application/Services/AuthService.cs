@@ -45,7 +45,16 @@ public class AuthService(
         var user = new User(normalizedRequest.Name, normalizedRequest.Email, passwordHash);
 
         await userRepository.AddAsync(user, cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConflictException)
+        {
+            // Dos registros simultaneos con el mismo correo pasan la consulta previa y el segundo choca con el indice unico
+            throw new ConflictException(EmailAlreadyRegisteredMessage);
+        }
 
         return user.ToResponse();
     }
