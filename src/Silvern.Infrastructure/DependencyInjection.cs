@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Silvern.Application.Interfaces.Repositories;
 using Silvern.Infrastructure.Persistence;
+using Silvern.Infrastructure.Persistence.Repositories;
 
 namespace Silvern.Infrastructure;
 
@@ -16,6 +18,9 @@ public static class DependencyInjection
             ?? throw new InvalidOperationException(MissingConnectionStringMessage);
 
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
+
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         return services;
     }
