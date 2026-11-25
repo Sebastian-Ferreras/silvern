@@ -2,8 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Silvern.Application.Interfaces.Repositories;
+using Silvern.Application.Interfaces.Security;
 using Silvern.Infrastructure.Persistence;
 using Silvern.Infrastructure.Persistence.Repositories;
+using Silvern.Infrastructure.Security;
 
 namespace Silvern.Infrastructure;
 
@@ -21,6 +23,7 @@ public static class DependencyInjection
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
 
         return services;
     }
