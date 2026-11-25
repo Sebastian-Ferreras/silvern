@@ -1,12 +1,24 @@
+using DotNetEnv;
 using Silvern.Api.ExceptionHandling;
 using Silvern.Api.Extensions;
+using Silvern.Api.Security;
 using Silvern.Application;
+using Silvern.Application.Interfaces.Security;
 using Silvern.Infrastructure;
+using Silvern.Infrastructure.Persistence;
+
+Env.TraversePath().Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+
+builder.Services.AddFrontendCors(builder.Configuration);
+builder.Services.AddAuthRateLimiting(builder.Configuration);
+builder.Services.AddJwtAuthentication();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
@@ -23,7 +35,12 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseFrontendCors();
+app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+
+await DbInitializer.InitializeAsync(app.Services);
 
 app.Run();
