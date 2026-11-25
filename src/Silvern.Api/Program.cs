@@ -5,6 +5,7 @@ using Silvern.Api.Security;
 using Silvern.Application;
 using Silvern.Application.Interfaces.Security;
 using Silvern.Infrastructure;
+using Silvern.Infrastructure.Persistence;
 
 Env.TraversePath().Load();
 
@@ -39,5 +40,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+
+await DbInitializer.InitializeAsync(app.Services);
 
 app.Run();
