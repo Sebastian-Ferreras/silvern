@@ -28,21 +28,19 @@ public class AuthService(
 
     public async Task<UserResponse> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
     {
-        var normalizedRequest = request with
-        {
-            Name = Normalize(request.Name),
-            Email = NormalizeEmail(request.Email)
-        };
+        var name = Normalize(request.Name);
+        var email = NormalizeEmail(request.Email);
+        var password = request.Password ?? string.Empty;
 
-        await ValidateAsync(registerValidator, normalizedRequest, cancellationToken);
+        await ValidateAsync(registerValidator, new RegisterRequest(name, email, password), cancellationToken);
 
-        if (await userRepository.ExistsByEmailAsync(normalizedRequest.Email, cancellationToken))
+        if (await userRepository.ExistsByEmailAsync(email, cancellationToken))
         {
             throw new ConflictException(EmailAlreadyRegisteredMessage);
         }
 
-        var passwordHash = passwordHasher.Hash(normalizedRequest.Password);
-        var user = new User(normalizedRequest.Name, normalizedRequest.Email, passwordHash);
+        var passwordHash = passwordHasher.Hash(password);
+        var user = new User(name, email, passwordHash);
 
         await userRepository.AddAsync(user, cancellationToken);
 
@@ -61,23 +59,20 @@ public class AuthService(
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
     {
-        var normalizedRequest = request with
-        {
-            Email = NormalizeEmail(request.Email),
-            Password = request.Password ?? string.Empty
-        };
+        var email = NormalizeEmail(request.Email);
+        var password = request.Password ?? string.Empty;
 
-        await ValidateAsync(loginValidator, normalizedRequest, cancellationToken);
+        await ValidateAsync(loginValidator, new LoginRequest(email, password), cancellationToken);
 
-        var user = await userRepository.GetByEmailAsync(normalizedRequest.Email, cancellationToken);
+        var user = await userRepository.GetByEmailAsync(email, cancellationToken);
 
         if (user is null)
         {
-            passwordHasher.Verify(normalizedRequest.Password, DummyPasswordHash);
+            passwordHasher.Verify(password, DummyPasswordHash);
             throw new UnauthorizedException(InvalidCredentialsMessage);
         }
 
-        if (!passwordHasher.Verify(normalizedRequest.Password, user.PasswordHash))
+        if (!passwordHasher.Verify(password, user.PasswordHash))
         {
             throw new UnauthorizedException(InvalidCredentialsMessage);
         }

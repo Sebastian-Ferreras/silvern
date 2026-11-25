@@ -31,8 +31,18 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequest>
         RuleFor(request => request.Password)
             .NotEmpty().WithMessage(PasswordRequiredMessage)
             .MinimumLength(AuthValidationRules.PasswordMinLength).WithMessage(PasswordMinLengthMessage)
-            .Must(password => Encoding.UTF8.GetByteCount(password) <= AuthValidationRules.PasswordMaxBytes).WithMessage(PasswordMaxBytesMessage)
-            .Must(password => password.Any(char.IsLetter)).WithMessage(PasswordLetterMessage)
-            .Must(password => password.Any(char.IsDigit)).WithMessage(PasswordDigitMessage);
+            .Must(FitsMaxBytes).WithMessage(PasswordMaxBytesMessage)
+            .Must(password => ContainsAny(password, char.IsLetter)).WithMessage(PasswordLetterMessage)
+            .Must(password => ContainsAny(password, char.IsDigit)).WithMessage(PasswordDigitMessage);
+    }
+
+    private static bool FitsMaxBytes(string? password)
+    {
+        return password is null || Encoding.UTF8.GetByteCount(password) <= AuthValidationRules.PasswordMaxBytes;
+    }
+
+    private static bool ContainsAny(string? password, Func<char, bool> predicate)
+    {
+        return password is not null && password.Any(predicate);
     }
 }
