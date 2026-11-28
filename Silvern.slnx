@@ -1,8 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Silvern.Api/Silvern.Api.csproj" />
-    <Project Path="src/Silvern.Application/Silvern.Application.csproj" />
-    <Project Path="src/Silvern.Domain/Silvern.Domain.csproj" />
-    <Project Path="src/Silvern.Infrastructure/Silvern.Infrastructure.csproj" />
-  </Folder>
-</Solution>

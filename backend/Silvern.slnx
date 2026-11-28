@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Silvern.Api/Silvern.Api.csproj" />
+  <Project Path="Silvern.Application/Silvern.Application.csproj" />
+  <Project Path="Silvern.Domain/Silvern.Domain.csproj" />
+  <Project Path="Silvern.Infrastructure/Silvern.Infrastructure.csproj" />
+</Solution>
