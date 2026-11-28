@@ -33,7 +33,7 @@ En producción no se usa el archivo: se define `Jwt__Key` como variable de entor
 ```bash
 git clone <url-del-repositorio>
 cd silvern
-dotnet run --project src/Silvern.Api
+dotnet run --project backend/Silvern.Api
 ```
 
 Al arrancar, la API crea la base SQLite `silvern.db` y aplica las migraciones pendientes. Swagger queda disponible en `http://localhost:5052/swagger`.
@@ -58,7 +58,7 @@ El token dura 60 minutos y no hay refresh token: al vencer hay que volver a inic
 ## Estructura
 
 ```text
-src/
+backend/
 ├── Silvern.Domain/          Entidades, enums y reglas de negocio
 ├── Silvern.Application/     Casos de uso, DTOs, interfaces y validaciones
 ├── Silvern.Infrastructure/  EF Core, SQLite, repositorios y seguridad
