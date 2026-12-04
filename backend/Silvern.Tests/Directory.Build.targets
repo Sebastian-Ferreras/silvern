@@ -1,0 +1,8 @@
+<Project>
+
+  <PropertyGroup>
+    <ReportsRoot Condition="'$(ReportsRoot)' == ''">$(MSBuildThisFileDirectory)../../Reports</ReportsRoot>
+    <TestingPlatformCommandLineArguments>--coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --coverage-settings "$(MSBuildThisFileDirectory)coverage.runsettings" --report-xunit-html --report-xunit-html-filename results.html --report-xunit-markdown --report-xunit-markdown-filename results.md --results-directory "$(ReportsRoot)/$(ReportFolder)"</TestingPlatformCommandLineArguments>
+  </PropertyGroup>
+
+</Project>

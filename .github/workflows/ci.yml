@@ -26,32 +26,32 @@ jobs:
         run: dotnet build backend --configuration Release --no-restore
 
       - name: Pruebas unitarias
-        run: >
-          dotnet test --project backend/Silvern.Tests/Silvern.UnitTests
-          --configuration Release --no-build
-          --coverage --coverage-output-format cobertura
-          --coverage-settings backend/Silvern.Tests/coverage.runsettings
-          --results-directory TestResults/unit
+        run: dotnet test --project backend/Silvern.Tests/Silvern.UnitTests --configuration Release --no-build
 
       - name: Pruebas de integracion
-        run: >
-          dotnet test --project backend/Silvern.Tests/Silvern.IntegrationTests
-          --configuration Release --no-build
-          --coverage --coverage-output-format cobertura
-          --coverage-settings backend/Silvern.Tests/coverage.runsettings
-          --results-directory TestResults/integration
+        run: dotnet test --project backend/Silvern.Tests/Silvern.IntegrationTests --configuration Release --no-build
+
+      - name: Resumen de pruebas
+        if: always()
+        run: |
+          for suite in unit integration; do
+            if [ -f "Reports/$suite/results.md" ]; then
+              echo "## Pruebas: $suite" >> "$GITHUB_STEP_SUMMARY"
+              cat "Reports/$suite/results.md" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
 
       - name: Reporte de cobertura
         if: always()
         run: |
           dotnet tool install --global dotnet-reportgenerator-globaltool
-          reportgenerator -reports:"TestResults/**/*.cobertura.xml" -targetdir:coverage-report -reporttypes:"Html;MarkdownSummaryGithub"
-          cat coverage-report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY" || true
+          reportgenerator -reports:"Reports/**/coverage.cobertura.xml" -targetdir:Reports/coverage -reporttypes:"Html;MarkdownSummaryGithub"
+          cat Reports/coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY" || true
 
-      - name: Subir cobertura
+      - name: Subir reportes
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coverage-report
-          path: coverage-report
+          name: reports
+          path: Reports
           if-no-files-found: ignore

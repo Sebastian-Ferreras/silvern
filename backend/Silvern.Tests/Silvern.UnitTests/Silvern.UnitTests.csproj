@@ -3,6 +3,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
+    <ReportFolder>unit</ReportFolder>
   </PropertyGroup>
 
   <ItemGroup>

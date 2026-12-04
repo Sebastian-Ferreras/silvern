@@ -3,6 +3,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
+    <ReportFolder>integration</ReportFolder>
   </PropertyGroup>
 
   <ItemGroup>
