@@ -11,6 +11,9 @@ namespace Silvern.IntegrationTests.Endpoints;
 
 public class AuthEndpointsTests
 {
+    private const int TokenMinutes = 60;
+    private static readonly TimeSpan ExpiryTolerance = TimeSpan.FromMinutes(2);
+
     [Fact]
     public async Task Register_ValidRequest_ReturnsCreatedWithUserData()
     {
@@ -99,6 +102,78 @@ public class AuthEndpointsTests
         var stored = context.Users.Single(user => user.Email == email);
         stored.PasswordHash.ShouldNotBe(AuthTestHelper.DemoPassword);
         BCrypt.Net.BCrypt.Verify(AuthTestHelper.DemoPassword, stored.PasswordHash).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Login_ValidCredentials_ReturnsTokenExpiringInAboutAnHourAndUserData()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var registered = await client.RegisterUserAsync();
+
+        var response = await client.PostLoginAsync(AuthTestHelper.DemoEmail, AuthTestHelper.DemoPassword, TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var auth = await response.Content.ReadFromJsonAsync<AuthResponse>(TestContext.Current.CancellationToken);
+        auth.ShouldNotBeNull();
+        auth.Token.ShouldNotBeNullOrWhiteSpace();
+        auth.ExpiresAt.ShouldBe(DateTime.UtcNow.AddMinutes(TokenMinutes), ExpiryTolerance);
+        auth.User.Id.ShouldBe(registered.Id);
+        auth.User.Email.ShouldBe(AuthTestHelper.DemoEmail);
+    }
+
+    [Fact]
+    public async Task Login_UnknownEmailAndWrongPassword_ReturnUnauthorizedWithSameDetail()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        await client.RegisterUserAsync();
+
+        var unknownEmail = await client.PostLoginAsync(AuthTestHelper.OtherDemoEmail, AuthTestHelper.DemoPassword, TestContext.Current.CancellationToken);
+        var wrongPassword = await client.PostLoginAsync(AuthTestHelper.DemoEmail, "Otra1234", TestContext.Current.CancellationToken);
+
+        unknownEmail.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        wrongPassword.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        var unknownDetail = (await ReadJsonAsync(unknownEmail)).GetProperty("detail").GetString();
+        var wrongDetail = (await ReadJsonAsync(wrongPassword)).GetProperty("detail").GetString();
+        unknownDetail.ShouldBe("Correo o contraseña incorrectos");
+        wrongDetail.ShouldBe(unknownDetail);
+    }
+
+    [Fact]
+    public async Task GetCurrentUser_ValidToken_ReturnsOwnData()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var registered = await client.RegisterUserAsync();
+        var auth = await client.LoginUserAsync(AuthTestHelper.DemoEmail);
+
+        var response = await client.GetWithTokenAsync(AuthTestHelper.CurrentUserUrl, auth.Token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var user = await response.Content.ReadFromJsonAsync<UserResponse>(TestContext.Current.CancellationToken);
+        user.ShouldNotBeNull();
+        user.Id.ShouldBe(registered.Id);
+        user.Name.ShouldBe(AuthTestHelper.DemoName);
+        user.Email.ShouldBe(AuthTestHelper.DemoEmail);
+    }
+
+    [Fact]
+    public async Task GetCurrentUser_TokensOfTwoUsers_ReturnEachOwnData()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var tokenA = await client.RegisterAndGetTokenAsync();
+        var tokenB = await client.RegisterAndGetTokenAsync(AuthTestHelper.OtherDemoEmail, AuthTestHelper.OtherDemoName);
+
+        var responseA = await client.GetWithTokenAsync(AuthTestHelper.CurrentUserUrl, tokenA);
+        var responseB = await client.GetWithTokenAsync(AuthTestHelper.CurrentUserUrl, tokenB);
+
+        var userA = await responseA.Content.ReadFromJsonAsync<UserResponse>(TestContext.Current.CancellationToken);
+        var userB = await responseB.Content.ReadFromJsonAsync<UserResponse>(TestContext.Current.CancellationToken);
+        userA!.Email.ShouldBe(AuthTestHelper.DemoEmail);
+        userB!.Email.ShouldBe(AuthTestHelper.OtherDemoEmail);
+        userA.Id.ShouldNotBe(userB.Id);
     }
 
     private static async Task<JsonElement> ReadJsonAsync(HttpResponseMessage response)

@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Silvern.Application.DTOs.Request.Auth;
 using Silvern.Application.DTOs.Response.Auth;
@@ -63,5 +64,16 @@ public static class AuthTestHelper
         var auth = await client.LoginUserAsync(user.Email);
 
         return auth.Token;
+    }
+
+    public static async Task<HttpResponseMessage> GetWithTokenAsync(
+        this HttpClient client,
+        string url,
+        string token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
     }
 }
