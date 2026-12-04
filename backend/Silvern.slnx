@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/Silvern.Tests/">
+    <Project Path="Silvern.Tests/Silvern.IntegrationTests/Silvern.IntegrationTests.csproj" />
     <Project Path="Silvern.Tests/Silvern.UnitTests/Silvern.UnitTests.csproj" />
   </Folder>
   <Project Path="Silvern.Api/Silvern.Api.csproj" />
