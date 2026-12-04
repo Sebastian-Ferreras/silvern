@@ -6,6 +6,7 @@ using Silvern.Application;
 using Silvern.Application.Interfaces.Security;
 using Silvern.Infrastructure;
 using Silvern.Infrastructure.Persistence;
+using Silvern.Infrastructure.Persistence.Seed;
 
 Env.TraversePath().Load();
 

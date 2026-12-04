@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using Silvern.Application.Interfaces.Repositories;
 using Silvern.Application.Interfaces.Security;
 using Silvern.Infrastructure.Persistence;
+using Silvern.Infrastructure.Persistence.Providers;
 using Silvern.Infrastructure.Persistence.Repositories;
 using Silvern.Infrastructure.Security;
 
@@ -21,10 +22,12 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString(ConnectionStringName)
             ?? throw new InvalidOperationException(MissingConnectionStringMessage);
 
+        // El detector va junto a UseSqlite: al cambiar de proveedor se reemplazan los dos
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddSingleton<IUniqueViolationDetector, SqliteUniqueViolationDetector>();
         services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
 
         services.AddOptions<JwtOptions>()
