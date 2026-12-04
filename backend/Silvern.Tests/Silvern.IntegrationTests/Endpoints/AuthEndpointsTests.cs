@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -174,6 +175,112 @@ public class AuthEndpointsTests
         userA!.Email.ShouldBe(AuthTestHelper.DemoEmail);
         userB!.Email.ShouldBe(AuthTestHelper.OtherDemoEmail);
         userA.Id.ShouldNotBe(userB.Id);
+    }
+
+    [Fact]
+    public async Task GetCurrentUser_WithoutToken_ReturnsUnauthorizedProblem()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync(AuthTestHelper.CurrentUserUrl, TestContext.Current.CancellationToken);
+
+        await AssertUnauthorizedProblemAsync(response, "Debes iniciar sesión para acceder a este recurso");
+    }
+
+    [Fact]
+    public async Task GetCurrentUser_TamperedToken_ReturnsUnauthorizedProblem()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var tampered = token[..^4] + (token.EndsWith("AAAA", StringComparison.Ordinal) ? "BBBB" : "AAAA");
+
+        var response = await client.GetWithTokenAsync(AuthTestHelper.CurrentUserUrl, tampered);
+
+        await AssertUnauthorizedProblemAsync(response, "Debes iniciar sesión para acceder a este recurso");
+    }
+
+    [Fact]
+    public async Task GetCurrentUser_TokenOfDeletedUser_ReturnsUnauthorizedProblem()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            context.Users.RemoveRange(context.Users);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var response = await client.GetWithTokenAsync(AuthTestHelper.CurrentUserUrl, token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        var problem = await ReadJsonAsync(response);
+        problem.GetProperty("title").GetString().ShouldBe("No autorizado");
+        problem.GetProperty("detail").GetString().ShouldBe("La sesión no es válida");
+    }
+
+    [Theory]
+    [InlineData(AuthTestHelper.RegisterUrl)]
+    [InlineData(AuthTestHelper.LoginUrl)]
+    public async Task Post_EmptyBody_ReturnsBadRequestInSpanish(string url)
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        using var content = new StringContent(string.Empty, Encoding.UTF8, "application/json");
+
+        var response = await client.PostAsync(url, content, TestContext.Current.CancellationToken);
+
+        await AssertInvalidBodyAsync(response);
+    }
+
+    [Theory]
+    [InlineData(AuthTestHelper.RegisterUrl)]
+    [InlineData(AuthTestHelper.LoginUrl)]
+    public async Task Post_MalformedJson_ReturnsBadRequestInSpanish(string url)
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        using var content = new StringContent("{ no es json", Encoding.UTF8, "application/json");
+
+        var response = await client.PostAsync(url, content, TestContext.Current.CancellationToken);
+
+        await AssertInvalidBodyAsync(response);
+    }
+
+    [Fact]
+    public async Task Login_EmptyFields_ReturnsOneRequiredErrorPerField()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.PostLoginAsync(string.Empty, string.Empty, TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var errors = (await ReadJsonAsync(response)).GetProperty("errors");
+        errors.EnumerateObject().Select(property => property.Name).ShouldBe(["Email", "Password"], ignoreOrder: true);
+        foreach (var property in errors.EnumerateObject())
+        {
+            property.Value.GetArrayLength().ShouldBe(1);
+        }
+    }
+
+    private static async Task AssertUnauthorizedProblemAsync(HttpResponseMessage response, string expectedDetail)
+    {
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        var problem = await ReadJsonAsync(response);
+        problem.GetProperty("title").GetString().ShouldBe("No autorizado");
+        problem.GetProperty("detail").GetString().ShouldBe(expectedDetail);
+    }
+
+    private static async Task AssertInvalidBodyAsync(HttpResponseMessage response)
+    {
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await ReadJsonAsync(response);
+        problem.GetProperty("title").GetString().ShouldBe("La solicitud no es válida");
+        problem.GetProperty("detail").GetString().ShouldBe("El cuerpo de la solicitud falta o no tiene un formato JSON válido");
     }
 
     private static async Task<JsonElement> ReadJsonAsync(HttpResponseMessage response)
