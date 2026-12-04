@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore backend
+
+      - name: Build
+        run: dotnet build backend --configuration Release --no-restore
+
+      - name: Pruebas unitarias
+        run: dotnet test --project backend/Silvern.Tests/Silvern.UnitTests --configuration Release --no-build
+
+      - name: Pruebas de integracion
+        run: dotnet test --project backend/Silvern.Tests/Silvern.IntegrationTests --configuration Release --no-build
+
+      - name: Resumen de pruebas
+        if: always()
+        run: |
+          for suite in unit integration; do
+            if [ -f "Reports/$suite/results.md" ]; then
+              echo "## Pruebas: $suite" >> "$GITHUB_STEP_SUMMARY"
+              cat "Reports/$suite/results.md" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
+      - name: Reporte de cobertura
+        if: always()
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool
+          reportgenerator -reports:"Reports/**/coverage.cobertura.xml" -targetdir:Reports/coverage -reporttypes:"Html;MarkdownSummaryGithub"
+          cat Reports/coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Subir reportes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: Reports
+          if-no-files-found: ignore

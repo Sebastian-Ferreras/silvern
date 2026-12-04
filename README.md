@@ -38,6 +38,53 @@ dotnet run --project backend/Silvern.Api
 
 Al arrancar, la API crea la base SQLite `silvern.db` y aplica las migraciones pendientes. Swagger queda disponible en `http://localhost:5052/swagger`.
 
+## Pruebas
+
+Hay pruebas unitarias (dominio, validators y servicios) y de integración (la API completa sobre SQLite en memoria). No necesitan `.env` ni una base existente.
+
+```bash
+dotnet test backend
+```
+
+Para correr solo un proyecto:
+
+```bash
+dotnet test --project backend/Silvern.Tests/Silvern.UnitTests
+dotnet test --project backend/Silvern.Tests/Silvern.IntegrationTests
+```
+
+### Reportes HTML
+
+Al correr `dotnet test` los reportes se generan solos en `Reports/`, que está en `.gitignore`, sin añadir ningún flag. La configuración vive en `backend/Silvern.Tests/Directory.Build.targets`:
+
+```text
+Reports/
+├── unit/results.html            Resultados de las pruebas unitarias
+├── integration/results.html     Resultados de las pruebas de integración
+└── coverage/index.html          Cobertura combinada (paso opcional, ver abajo)
+```
+
+Cada carpeta trae además `results.md` y `coverage.cobertura.xml`. Cada corrida sobrescribe los archivos de la anterior; si quieres conservar un reporte, cópialo antes. Todos los HTML se abren con doble clic en cualquier navegador.
+
+La cobertura en HTML necesita [ReportGenerator](https://github.com/danielpalme/ReportGenerator), que se instala una vez y se ejecuta después de las pruebas. El CI lo hace por ti:
+
+```bash
+dotnet tool install --global dotnet-reportgenerator-globaltool
+reportgenerator -reports:"Reports/**/coverage.cobertura.xml" -targetdir:Reports/coverage -reporttypes:Html
+```
+
+### Reportes en GitHub Actions
+
+El CI corre las mismas pruebas en cada push y pull request a `develop` y `main`. Para ver sus reportes:
+
+1. Abre la pestaña **Actions** del repositorio y entra a la ejecución.
+2. Arriba de la página está el resumen con los resultados y la cobertura.
+3. Abajo, en **Artifacts**, descarga `reports` (se conserva 90 días), descomprímelo y abre los HTML.
+
+### Reportes de cada release
+
+Los artefactos del CI caducan, así que al cerrar un release se copia el reporte final a `Reports/release-X.Y.Z/` (por ejemplo `Reports/release-1.0.0/`). Esa carpeta es la única de `Reports/` que se versiona, de modo que se puede abrir directamente al clonar el repositorio.
+
 ## Autenticación
 
 | Método | Ruta | Descripción |
@@ -62,7 +109,8 @@ backend/
 ├── Silvern.Domain/          Entidades, enums y reglas de negocio
 ├── Silvern.Application/     Casos de uso, DTOs, interfaces y validaciones
 ├── Silvern.Infrastructure/  EF Core, SQLite, repositorios y seguridad
-└── Silvern.Api/             Controladores, manejo de errores y configuración
+├── Silvern.Api/             Controladores, manejo de errores y configuración
+└── Silvern.Tests/           Pruebas unitarias y de integración
 ```
 
 Las dependencias apuntan hacia adentro: Api usa Application e Infrastructure, Infrastructure usa Application y Application usa Domain. Domain no depende de nadie.

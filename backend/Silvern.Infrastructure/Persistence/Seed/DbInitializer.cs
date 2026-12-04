@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Silvern.Infrastructure.Persistence;
+namespace Silvern.Infrastructure.Persistence.Seed;
 
 public static class DbInitializer
 {

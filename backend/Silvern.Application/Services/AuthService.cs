@@ -6,8 +6,8 @@ using Silvern.Application.Interfaces.Repositories;
 using Silvern.Application.Interfaces.Security;
 using Silvern.Application.Interfaces.Services;
 using Silvern.Application.Mappings;
+using Silvern.Application.Validators.Extensions;
 using Silvern.Domain.Entities;
-using ValidationException = Silvern.Application.Exceptions.ValidationException;
 
 namespace Silvern.Application.Services;
 
@@ -32,7 +32,7 @@ public class AuthService(
         var email = NormalizeEmail(request.Email);
         var password = request.Password ?? string.Empty;
 
-        await ValidateAsync(registerValidator, new RegisterRequest(name, email, password), cancellationToken);
+        await registerValidator.ValidateOrThrowAsync(new RegisterRequest(name, email, password), cancellationToken);
 
         if (await userRepository.ExistsByEmailAsync(email, cancellationToken))
         {
@@ -62,7 +62,7 @@ public class AuthService(
         var email = NormalizeEmail(request.Email);
         var password = request.Password ?? string.Empty;
 
-        await ValidateAsync(loginValidator, new LoginRequest(email, password), cancellationToken);
+        await loginValidator.ValidateOrThrowAsync(new LoginRequest(email, password), cancellationToken);
 
         var user = await userRepository.GetByEmailAsync(email, cancellationToken);
 
@@ -102,21 +102,5 @@ public class AuthService(
     private static string NormalizeEmail(string? email)
     {
         return Normalize(email).ToLowerInvariant();
-    }
-
-    private static async Task ValidateAsync<T>(IValidator<T> validator, T request, CancellationToken cancellationToken)
-    {
-        var result = await validator.ValidateAsync(request, cancellationToken);
-
-        if (result.IsValid)
-        {
-            return;
-        }
-
-        var errors = result.Errors
-            .GroupBy(error => error.PropertyName)
-            .ToDictionary(group => group.Key, group => group.Select(error => error.ErrorMessage).ToArray());
-
-        throw new ValidationException(errors);
     }
 }
