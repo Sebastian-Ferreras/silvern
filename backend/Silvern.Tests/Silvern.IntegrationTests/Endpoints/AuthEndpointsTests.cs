@@ -15,6 +15,7 @@ public class AuthEndpointsTests
     private const int TokenMinutes = 60;
     private static readonly TimeSpan ExpiryTolerance = TimeSpan.FromMinutes(2);
 
+    [Trait("Case", "CP-AUT-01")]
     [Fact]
     public async Task Register_ValidRequest_ReturnsCreatedWithUserData()
     {
@@ -32,6 +33,7 @@ public class AuthEndpointsTests
         user.Email.ShouldBe(email);
     }
 
+    [Trait("Case", "CP-AUT-02")]
     [Fact]
     public async Task Register_SameEmailWithDifferentCase_ReturnsConflict()
     {
@@ -47,6 +49,7 @@ public class AuthEndpointsTests
         problem.GetProperty("detail").GetString().ShouldBe("Ya existe una cuenta con ese correo");
     }
 
+    [Trait("Case", "CP-AUT-03")]
     [Theory]
     [InlineData(AuthTestHelper.DemoName, "Clave12", "Password", "La contraseña debe tener al menos 8 caracteres")]
     [InlineData(AuthTestHelper.DemoName, "SoloLetras", "Password", "La contraseña debe incluir al menos un número")]
@@ -85,6 +88,7 @@ public class AuthEndpointsTests
             .ShouldBe(["El correo no tiene un formato válido"]);
     }
 
+    [Trait("Case", "CP-AUT-10")]
     [Fact]
     public async Task Register_ValidRequest_StoresBcryptHashAndNeverReturnsPassword()
     {
@@ -105,6 +109,7 @@ public class AuthEndpointsTests
         BCrypt.Net.BCrypt.Verify(AuthTestHelper.DemoPassword, stored.PasswordHash).ShouldBeTrue();
     }
 
+    [Trait("Case", "CP-AUT-04")]
     [Fact]
     public async Task Login_ValidCredentials_ReturnsTokenExpiringInAboutAnHourAndUserData()
     {
@@ -123,6 +128,7 @@ public class AuthEndpointsTests
         auth.User.Email.ShouldBe(AuthTestHelper.DemoEmail);
     }
 
+    [Trait("Case", "CP-AUT-05")]
     [Fact]
     public async Task Login_UnknownEmailAndWrongPassword_ReturnUnauthorizedWithSameDetail()
     {
@@ -141,6 +147,7 @@ public class AuthEndpointsTests
         wrongDetail.ShouldBe(unknownDetail);
     }
 
+    [Trait("Case", "CP-AUT-06")]
     [Fact]
     public async Task GetCurrentUser_ValidToken_ReturnsOwnData()
     {
@@ -159,6 +166,7 @@ public class AuthEndpointsTests
         user.Email.ShouldBe(AuthTestHelper.DemoEmail);
     }
 
+    [Trait("Case", "CP-AUT-06")]
     [Fact]
     public async Task GetCurrentUser_TokensOfTwoUsers_ReturnEachOwnData()
     {
@@ -177,6 +185,7 @@ public class AuthEndpointsTests
         userA.Id.ShouldNotBe(userB.Id);
     }
 
+    [Trait("Case", "CP-AUT-07")]
     [Fact]
     public async Task GetCurrentUser_WithoutToken_ReturnsUnauthorizedProblem()
     {
@@ -188,6 +197,7 @@ public class AuthEndpointsTests
         await AssertUnauthorizedProblemAsync(response, "Debes iniciar sesión para acceder a este recurso");
     }
 
+    [Trait("Case", "CP-AUT-07")]
     [Fact]
     public async Task GetCurrentUser_TamperedToken_ReturnsUnauthorizedProblem()
     {
@@ -201,6 +211,7 @@ public class AuthEndpointsTests
         await AssertUnauthorizedProblemAsync(response, "Debes iniciar sesión para acceder a este recurso");
     }
 
+    [Trait("Case", "CP-AUT-07")]
     [Fact]
     public async Task GetCurrentUser_TokenOfDeletedUser_ReturnsUnauthorizedProblem()
     {
@@ -222,6 +233,7 @@ public class AuthEndpointsTests
         problem.GetProperty("detail").GetString().ShouldBe("La sesión no es válida");
     }
 
+    [Trait("Case", "CP-AUT-09")]
     [Theory]
     [InlineData(AuthTestHelper.RegisterUrl)]
     [InlineData(AuthTestHelper.LoginUrl)]
@@ -236,6 +248,7 @@ public class AuthEndpointsTests
         await AssertInvalidBodyAsync(response);
     }
 
+    [Trait("Case", "CP-AUT-09")]
     [Theory]
     [InlineData(AuthTestHelper.RegisterUrl)]
     [InlineData(AuthTestHelper.LoginUrl)]

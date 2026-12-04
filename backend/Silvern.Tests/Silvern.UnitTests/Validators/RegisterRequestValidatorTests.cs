@@ -105,6 +105,7 @@ public class RegisterRequestValidatorTests
         MessagesFor(result, nameof(RegisterRequest.Password)).ShouldBe(["La contraseña es obligatoria"]);
     }
 
+    [Trait("Case", "CP-AUT-03")]
     [Fact]
     public async Task Validate_ShortPassword_ReturnsMinLengthError()
     {
@@ -116,6 +117,7 @@ public class RegisterRequestValidatorTests
             .ShouldBe(["La contraseña debe tener al menos 8 caracteres"]);
     }
 
+    [Trait("Case", "CP-AUT-03")]
     [Fact]
     public async Task Validate_PasswordWithoutLetter_ReturnsLetterError()
     {
@@ -127,6 +129,7 @@ public class RegisterRequestValidatorTests
             .ShouldBe(["La contraseña debe incluir al menos una letra"]);
     }
 
+    [Trait("Case", "CP-AUT-03")]
     [Fact]
     public async Task Validate_PasswordWithoutDigit_ReturnsDigitError()
     {

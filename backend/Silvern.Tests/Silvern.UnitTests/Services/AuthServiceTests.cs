@@ -62,6 +62,7 @@ public class AuthServiceTests
         await _userRepository.DidNotReceive().AddAsync(Arg.Any<User>(), Arg.Any<CancellationToken>());
     }
 
+    [Trait("Case", "CP-AUT-10")]
     [Fact]
     public async Task RegisterAsync_ValidRequest_StoresHashFromHasherAndReturnsNoPassword()
     {

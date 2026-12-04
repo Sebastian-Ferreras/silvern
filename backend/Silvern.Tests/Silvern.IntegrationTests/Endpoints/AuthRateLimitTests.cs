@@ -11,6 +11,7 @@ public class AuthRateLimitTests
 {
     private const int RealPermitLimit = 10;
 
+    [Trait("Case", "CP-AUT-08")]
     [Fact]
     public async Task Login_ExceedingAttemptLimit_ReturnsTooManyRequestsWithRetryAfter()
     {

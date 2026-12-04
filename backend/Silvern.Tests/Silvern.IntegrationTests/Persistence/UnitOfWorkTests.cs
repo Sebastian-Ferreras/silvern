@@ -10,6 +10,7 @@ namespace Silvern.IntegrationTests.Persistence;
 
 public class UnitOfWorkTests
 {
+    [Trait("Case", "CP-AUT-02")]
     [Fact]
     public async Task SaveChangesAsync_UsersWithSameEmail_ThrowsConflictException()
     {
