@@ -38,6 +38,36 @@ dotnet run --project backend/Silvern.Api
 
 Al arrancar, la API crea la base SQLite `silvern.db` y aplica las migraciones pendientes. Swagger queda disponible en `http://localhost:5052/swagger`.
 
+## Pruebas
+
+Hay pruebas unitarias (dominio, validators y servicios) y de integración (la API completa sobre SQLite en memoria). No necesitan `.env` ni una base existente.
+
+```bash
+dotnet test backend
+```
+
+Para correr solo un proyecto:
+
+```bash
+dotnet test --project backend/Silvern.Tests/Silvern.UnitTests
+dotnet test --project backend/Silvern.Tests/Silvern.IntegrationTests
+```
+
+Para generar la cobertura, que excluye las migraciones y el código generado:
+
+```bash
+dotnet test backend --coverage --coverage-output-format cobertura --coverage-settings backend/Silvern.Tests/coverage.runsettings
+```
+
+Cada proyecto deja un `*.cobertura.xml` en `TestResults/`. Para verlo como HTML hace falta [ReportGenerator](https://github.com/danielpalme/ReportGenerator):
+
+```bash
+dotnet tool install --global dotnet-reportgenerator-globaltool
+reportgenerator -reports:"TestResults/**/*.cobertura.xml" -targetdir:coverage-report -reporttypes:Html
+```
+
+Abre `coverage-report/index.html`. GitHub Actions corre las mismas pruebas en cada push y pull request a `develop` y `main`, y publica el reporte como artefacto `coverage-report`.
+
 ## Autenticación
 
 | Método | Ruta | Descripción |
@@ -62,7 +92,8 @@ backend/
 ├── Silvern.Domain/          Entidades, enums y reglas de negocio
 ├── Silvern.Application/     Casos de uso, DTOs, interfaces y validaciones
 ├── Silvern.Infrastructure/  EF Core, SQLite, repositorios y seguridad
-└── Silvern.Api/             Controladores, manejo de errores y configuración
+├── Silvern.Api/             Controladores, manejo de errores y configuración
+└── Silvern.Tests/           Pruebas unitarias y de integración
 ```
 
 Las dependencias apuntan hacia adentro: Api usa Application e Infrastructure, Infrastructure usa Application y Application usa Domain. Domain no depende de nadie.
