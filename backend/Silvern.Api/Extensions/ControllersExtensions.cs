@@ -7,7 +7,7 @@ namespace Silvern.Api.Extensions;
 public static class ControllersExtensions
 {
     private const string InvalidBodyTitle = "La solicitud no es válida";
-    private const string InvalidBodyDetail = "El cuerpo de la solicitud falta o no tiene un formato JSON válido";
+    private const string InvalidBodyDetail = "Los parámetros o el cuerpo de la solicitud no tienen un formato válido";
 
     public static IServiceCollection AddApiControllers(this IServiceCollection services)
     {
