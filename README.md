@@ -102,6 +102,36 @@ Para probarla desde Swagger:
 
 El token dura 60 minutos y no hay refresh token: al vencer hay que volver a iniciar sesión. Register y login tienen un límite de intentos por minuto y responden 429 si se supera.
 
+## Categorías
+
+Todas las rutas requieren token y solo ven las categorías del usuario autenticado. Una categoría ajena responde 404, igual que una inexistente.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/categories` | Lista las categorías paginadas, en orden alfabético (200) |
+| `GET` | `/api/categories/{id}` | Devuelve una categoría (200) |
+| `POST` | `/api/categories` | Crea una categoría (201) |
+| `PUT` | `/api/categories/{id}` | Renombra una categoría (200) |
+| `DELETE` | `/api/categories/{id}` | Elimina una categoría (204) |
+
+El nombre es obligatorio y admite hasta 50 caracteres. Se recortan los espacios de los extremos y se colapsan los repetidos del interior. No puede repetirse por usuario sin importar mayúsculas ni espacios: responde 409. Dos usuarios sí pueden tener el mismo nombre.
+
+### Paginación
+
+Los listados reciben `page` (por defecto 1) y `pageSize` (por defecto 20, máximo 100) en la query, por ejemplo `/api/categories?page=2&pageSize=10`. Un valor fuera de rango responde 400. La respuesta trae:
+
+```json
+{
+  "items": [{ "id": 1, "name": "Comida" }],
+  "page": 1,
+  "pageSize": 20,
+  "totalCount": 1,
+  "totalPages": 1
+}
+```
+
+Una página mayor a `totalPages` devuelve `items` vacío.
+
 ## Estructura
 
 ```text
