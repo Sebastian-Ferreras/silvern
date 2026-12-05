@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
-using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Silvern.Application.DTOs.Response.Auth;
@@ -45,7 +44,7 @@ public class AuthEndpointsTests
         var response = await client.PostRegisterAsync(AuthTestHelper.DemoName, email.ToUpperInvariant(), AuthTestHelper.DemoPassword, TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        var problem = await ReadJsonAsync(response);
+        var problem = await response.ReadJsonAsync();
         problem.GetProperty("detail").GetString().ShouldBe("Ya existe una cuenta con ese correo");
     }
 
@@ -69,7 +68,7 @@ public class AuthEndpointsTests
         var response = await client.PostRegisterAsync(name, AuthTestHelper.DemoEmail, password, TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var errors = (await ReadJsonAsync(response)).GetProperty("errors");
+        var errors = (await response.ReadJsonAsync()).GetProperty("errors");
         errors.EnumerateObject().Select(property => property.Name).ShouldBe([expectedField]);
         errors.GetProperty(expectedField).EnumerateArray().Select(message => message.GetString()).ShouldBe([expectedMessage]);
     }
@@ -83,7 +82,7 @@ public class AuthEndpointsTests
         var response = await client.PostRegisterAsync(AuthTestHelper.DemoName, "correo-invalido", AuthTestHelper.DemoPassword, TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var errors = (await ReadJsonAsync(response)).GetProperty("errors");
+        var errors = (await response.ReadJsonAsync()).GetProperty("errors");
         errors.GetProperty("Email").EnumerateArray().Select(message => message.GetString())
             .ShouldBe(["El correo no tiene un formato válido"]);
     }
@@ -141,8 +140,8 @@ public class AuthEndpointsTests
 
         unknownEmail.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         wrongPassword.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        var unknownDetail = (await ReadJsonAsync(unknownEmail)).GetProperty("detail").GetString();
-        var wrongDetail = (await ReadJsonAsync(wrongPassword)).GetProperty("detail").GetString();
+        var unknownDetail = (await unknownEmail.ReadJsonAsync()).GetProperty("detail").GetString();
+        var wrongDetail = (await wrongPassword.ReadJsonAsync()).GetProperty("detail").GetString();
         unknownDetail.ShouldBe("Correo o contraseña incorrectos");
         wrongDetail.ShouldBe(unknownDetail);
     }
@@ -228,7 +227,7 @@ public class AuthEndpointsTests
         var response = await client.GetWithTokenAsync(AuthTestHelper.CurrentUserUrl, token);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        var problem = await ReadJsonAsync(response);
+        var problem = await response.ReadJsonAsync();
         problem.GetProperty("title").GetString().ShouldBe("No autorizado");
         problem.GetProperty("detail").GetString().ShouldBe("La sesión no es válida");
     }
@@ -272,7 +271,7 @@ public class AuthEndpointsTests
         var response = await client.PostLoginAsync(string.Empty, string.Empty, TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var errors = (await ReadJsonAsync(response)).GetProperty("errors");
+        var errors = (await response.ReadJsonAsync()).GetProperty("errors");
         errors.EnumerateObject().Select(property => property.Name).ShouldBe(["Email", "Password"], ignoreOrder: true);
         foreach (var property in errors.EnumerateObject())
         {
@@ -283,7 +282,7 @@ public class AuthEndpointsTests
     private static async Task AssertUnauthorizedProblemAsync(HttpResponseMessage response, string expectedDetail)
     {
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        var problem = await ReadJsonAsync(response);
+        var problem = await response.ReadJsonAsync();
         problem.GetProperty("title").GetString().ShouldBe("No autorizado");
         problem.GetProperty("detail").GetString().ShouldBe(expectedDetail);
     }
@@ -291,13 +290,8 @@ public class AuthEndpointsTests
     private static async Task AssertInvalidBodyAsync(HttpResponseMessage response)
     {
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var problem = await ReadJsonAsync(response);
+        var problem = await response.ReadJsonAsync();
         problem.GetProperty("title").GetString().ShouldBe("La solicitud no es válida");
         problem.GetProperty("detail").GetString().ShouldBe("El cuerpo de la solicitud falta o no tiene un formato JSON válido");
-    }
-
-    private static async Task<JsonElement> ReadJsonAsync(HttpResponseMessage response)
-    {
-        return await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
     }
 }
