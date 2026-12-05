@@ -149,4 +149,92 @@ public class ExpenseServiceTests
         await _expenseRepository.DidNotReceive().GetPagedAsync(
             Arg.Any<int>(), Arg.Any<ExpenseFilterRequest>(), Arg.Any<CancellationToken>());
     }
+
+    private static UpdateExpenseRequest UpdateRequest(int? categoryId = CategoryId, decimal? amount = 20m)
+    {
+        return new UpdateExpenseRequest(amount, DemoDate, " Cena ", categoryId, PaymentMethod.Cash);
+    }
+
+    [Trait("Case", "CP-GAS-05")]
+    [Fact]
+    public async Task UpdateAsync_ValidRequest_UpdatesExpenseWithValidatedCategory()
+    {
+        var expense = CreateExpense();
+        _expenseRepository.GetByIdAsync(CurrentUserId, ExpenseId, Arg.Any<CancellationToken>()).Returns(expense);
+        _categoryRepository.GetByIdAsync(CurrentUserId, CategoryId, Arg.Any<CancellationToken>())
+            .Returns(new Category("Ocio", CurrentUserId));
+
+        var response = await _service.UpdateAsync(ExpenseId, UpdateRequest(), Token);
+
+        response.Amount.ShouldBe(20.00m);
+        response.Description.ShouldBe("Cena");
+        response.CategoryName.ShouldBe("Ocio");
+        response.PaymentMethod.ShouldBe(PaymentMethod.Cash);
+        await _categoryRepository.Received(1).GetByIdAsync(CurrentUserId, CategoryId, Arg.Any<CancellationToken>());
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Trait("Case", "CP-GAS-05")]
+    [Fact]
+    public async Task UpdateAsync_UnknownOrForeignCategory_ThrowsValidationExceptionOnCategoryId()
+    {
+        _expenseRepository.GetByIdAsync(CurrentUserId, ExpenseId, Arg.Any<CancellationToken>()).Returns(CreateExpense());
+        _categoryRepository.GetByIdAsync(CurrentUserId, CategoryId, Arg.Any<CancellationToken>())
+            .Returns((Category?)null);
+
+        var exception = await Should.ThrowAsync<ValidationException>(
+            () => _service.UpdateAsync(ExpenseId, UpdateRequest(), Token));
+
+        exception.Errors[nameof(UpdateExpenseRequest.CategoryId)].ShouldBe([InvalidCategoryMessage]);
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Trait("Case", "CP-GAS-05")]
+    [Fact]
+    public async Task UpdateAsync_UnknownOrForeignExpense_ThrowsNotFoundException()
+    {
+        _expenseRepository.GetByIdAsync(CurrentUserId, ExpenseId, Arg.Any<CancellationToken>())
+            .Returns((Expense?)null);
+
+        await Should.ThrowAsync<NotFoundException>(() => _service.UpdateAsync(ExpenseId, UpdateRequest(), Token));
+
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpdateAsync_InvalidRequest_ThrowsValidationExceptionWithoutQuerying()
+    {
+        var exception = await Should.ThrowAsync<ValidationException>(
+            () => _service.UpdateAsync(ExpenseId, UpdateRequest(amount: -1), Token));
+
+        exception.Errors.ShouldContainKey(nameof(UpdateExpenseRequest.Amount));
+        await _expenseRepository.DidNotReceive().GetByIdAsync(
+            Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+    }
+
+    [Trait("Case", "CP-GAS-05")]
+    [Fact]
+    public async Task DeleteAsync_OwnedExpense_RemovesAndSaves()
+    {
+        var expense = CreateExpense();
+        _expenseRepository.GetByIdAsync(CurrentUserId, ExpenseId, Arg.Any<CancellationToken>()).Returns(expense);
+
+        await _service.DeleteAsync(ExpenseId, Token);
+
+        _expenseRepository.Received(1).Remove(expense);
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Trait("Case", "CP-GAS-05")]
+    [Fact]
+    public async Task DeleteAsync_UnknownOrForeignExpense_ThrowsNotFoundException()
+    {
+        _expenseRepository.GetByIdAsync(CurrentUserId, ExpenseId, Arg.Any<CancellationToken>())
+            .Returns((Expense?)null);
+
+        await Should.ThrowAsync<NotFoundException>(() => _service.DeleteAsync(ExpenseId, Token));
+
+        _expenseRepository.DidNotReceive().Remove(Arg.Any<Expense>());
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
 }
