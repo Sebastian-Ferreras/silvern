@@ -408,6 +408,30 @@ public class CategoriesEndpointsTests
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
+    [Trait("Case", "CP-CAT-09")]
+    [Fact]
+    public async Task OwnerOnlyEndpoints_CategoryOfAnotherUser_ReturnNotFoundAndLeaveItIntact()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var ownerToken = await client.RegisterAndGetTokenAsync();
+        var intruderToken = await client.RegisterAndGetTokenAsync(AuthTestHelper.OtherDemoEmail, AuthTestHelper.OtherDemoName);
+        var category = await client.CreateCategoryAsync(ownerToken);
+        var url = CategoryTestHelper.CategoryUrl(category.Id);
+
+        var getResponse = await client.GetWithTokenAsync(url, intruderToken);
+        var putResponse = await client.SendWithTokenAsync(HttpMethod.Put, url, intruderToken, new UpdateCategoryRequest(CategoryTestHelper.OtherDemoCategoryName));
+        var deleteResponse = await client.SendWithTokenAsync(HttpMethod.Delete, url, intruderToken);
+
+        getResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        putResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        deleteResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var ownerResponse = await client.GetWithTokenAsync(url, ownerToken);
+        ownerResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var stored = await ownerResponse.Content.ReadFromJsonAsync<CategoryResponse>(TestContext.Current.CancellationToken);
+        stored.ShouldBe(category);
+    }
+
     private static async Task<PagedResponse<CategoryResponse>> GetPageAsync(HttpClient client, string token, string url)
     {
         var response = await client.GetWithTokenAsync(url, token);
