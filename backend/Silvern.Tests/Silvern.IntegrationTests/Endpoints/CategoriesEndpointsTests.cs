@@ -269,6 +269,145 @@ public class CategoriesEndpointsTests
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
+    [Trait("Case", "CP-CAT-05")]
+    [Fact]
+    public async Task Update_NewName_ReturnsOkWithNewName()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var created = await client.CreateCategoryAsync(token);
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Put, CategoryTestHelper.CategoryUrl(created.Id), token, new UpdateCategoryRequest(CategoryTestHelper.OtherDemoCategoryName));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var category = await response.Content.ReadFromJsonAsync<CategoryResponse>(TestContext.Current.CancellationToken);
+        category.ShouldBe(new CategoryResponse(created.Id, CategoryTestHelper.OtherDemoCategoryName));
+        var stored = await client.GetWithTokenAsync(CategoryTestHelper.CategoryUrl(created.Id), token);
+        (await stored.Content.ReadFromJsonAsync<CategoryResponse>(TestContext.Current.CancellationToken)).ShouldBe(category);
+    }
+
+    [Trait("Case", "CP-CAT-05")]
+    [Fact]
+    public async Task Update_NameOfAnotherCategory_ReturnsConflict()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        await client.CreateCategoryAsync(token);
+        var other = await client.CreateCategoryAsync(token, CategoryTestHelper.OtherDemoCategoryName);
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Put, CategoryTestHelper.CategoryUrl(other.Id), token, new UpdateCategoryRequest("  COMIDA "));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        var problem = await ReadJsonAsync(response);
+        problem.GetProperty("detail").GetString().ShouldBe(DuplicateMessage);
+    }
+
+    [Trait("Case", "CP-CAT-05")]
+    [Fact]
+    public async Task Update_SameNameChangingCase_ReturnsOk()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var created = await client.CreateCategoryAsync(token);
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Put, CategoryTestHelper.CategoryUrl(created.Id), token, new UpdateCategoryRequest("COMIDA"));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var category = await response.Content.ReadFromJsonAsync<CategoryResponse>(TestContext.Current.CancellationToken);
+        category.ShouldBe(new CategoryResponse(created.Id, "COMIDA"));
+    }
+
+    [Trait("Case", "CP-CAT-05")]
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public async Task Update_EmptyName_ReturnsBadRequestWithErrors(string? name)
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var created = await client.CreateCategoryAsync(token);
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Put, CategoryTestHelper.CategoryUrl(created.Id), token, new UpdateCategoryRequest(name));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var errors = (await ReadJsonAsync(response)).GetProperty("errors");
+        errors.TryGetProperty("Name", out _).ShouldBeTrue();
+    }
+
+    [Trait("Case", "CP-CAT-05")]
+    [Fact]
+    public async Task Update_UnknownId_ReturnsNotFound()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Put, CategoryTestHelper.CategoryUrl(int.MaxValue), token, new UpdateCategoryRequest(CategoryTestHelper.DemoCategoryName));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Trait("Case", "CP-CAT-05")]
+    [Fact]
+    public async Task Update_WithoutToken_ReturnsUnauthorized()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.PutAsJsonAsync(CategoryTestHelper.CategoryUrl(1), new UpdateCategoryRequest(CategoryTestHelper.DemoCategoryName), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Trait("Case", "CP-CAT-06")]
+    [Fact]
+    public async Task Delete_OwnCategory_ReturnsNoContentAndRemovesIt()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var created = await client.CreateCategoryAsync(token);
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Delete, CategoryTestHelper.CategoryUrl(created.Id), token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var getResponse = await client.GetWithTokenAsync(CategoryTestHelper.CategoryUrl(created.Id), token);
+        getResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var page = await GetPageAsync(client, token, CategoryTestHelper.CategoriesUrl);
+        page.Items.ShouldBeEmpty();
+        page.TotalCount.ShouldBe(0);
+    }
+
+    [Trait("Case", "CP-CAT-06")]
+    [Fact]
+    public async Task Delete_UnknownId_ReturnsNotFound()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Delete, CategoryTestHelper.CategoryUrl(int.MaxValue), token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Trait("Case", "CP-CAT-06")]
+    [Fact]
+    public async Task Delete_WithoutToken_ReturnsUnauthorized()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.DeleteAsync(CategoryTestHelper.CategoryUrl(1), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
     private static async Task<PagedResponse<CategoryResponse>> GetPageAsync(HttpClient client, string token, string url)
     {
         var response = await client.GetWithTokenAsync(url, token);
