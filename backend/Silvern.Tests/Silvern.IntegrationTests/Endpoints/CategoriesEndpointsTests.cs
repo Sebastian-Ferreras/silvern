@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Shouldly;
+using Silvern.Application.DTOs.Common;
 using Silvern.Application.DTOs.Request.Categories;
 using Silvern.Application.DTOs.Response.Categories;
 using Silvern.IntegrationTests.Support;
@@ -150,6 +151,130 @@ public class CategoriesEndpointsTests
         var response = await client.GetAsync(CategoryTestHelper.CategoryUrl(1), TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Trait("Case", "CP-CAT-04")]
+    [Fact]
+    public async Task GetPaged_MixedCaseNames_ReturnsAlphabeticalOrderIgnoringCase()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        await client.CreateCategoryAsync(token, "banco");
+        await client.CreateCategoryAsync(token, "Zapatos");
+        await client.CreateCategoryAsync(token, "Alquiler");
+
+        var page = await GetPageAsync(client, token, CategoryTestHelper.CategoriesUrl);
+
+        page.Items.Select(category => category.Name).ShouldBe(["Alquiler", "banco", "Zapatos"]);
+    }
+
+    [Trait("Case", "CP-CAT-04")]
+    [Fact]
+    public async Task GetPaged_PageAndPageSize_TrimsItemsAndReportsTotals()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        foreach (var name in new[] { "Alquiler", "Banco", "Comida", "Deporte", "Ocio" })
+        {
+            await client.CreateCategoryAsync(token, name);
+        }
+
+        var page = await GetPageAsync(client, token, $"{CategoryTestHelper.CategoriesUrl}?page=2&pageSize=2");
+
+        page.Items.Select(category => category.Name).ShouldBe(["Comida", "Deporte"]);
+        page.Page.ShouldBe(2);
+        page.PageSize.ShouldBe(2);
+        page.TotalCount.ShouldBe(5);
+        page.TotalPages.ShouldBe(3);
+    }
+
+    [Trait("Case", "CP-CAT-04")]
+    [Fact]
+    public async Task GetPaged_WithoutQuery_UsesDefaultPagination()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        await client.CreateCategoryAsync(token);
+
+        var page = await GetPageAsync(client, token, CategoryTestHelper.CategoriesUrl);
+
+        page.Page.ShouldBe(PaginationParams.DefaultPage);
+        page.PageSize.ShouldBe(PaginationParams.DefaultPageSize);
+        page.TotalCount.ShouldBe(1);
+        page.TotalPages.ShouldBe(1);
+    }
+
+    [Trait("Case", "CP-CAT-04")]
+    [Fact]
+    public async Task GetPaged_PageBeyondLastPage_ReturnsEmptyItemsWithTotals()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        await client.CreateCategoryAsync(token);
+
+        var page = await GetPageAsync(client, token, $"{CategoryTestHelper.CategoriesUrl}?page=5");
+
+        page.Items.ShouldBeEmpty();
+        page.TotalCount.ShouldBe(1);
+    }
+
+    [Trait("Case", "CP-CAT-04")]
+    [Theory]
+    [InlineData("pageSize=101", "PageSize")]
+    [InlineData("pageSize=0", "PageSize")]
+    [InlineData("page=0", "Page")]
+    public async Task GetPaged_OutOfRangePagination_ReturnsBadRequestWithErrors(string query, string expectedField)
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+
+        var response = await client.GetWithTokenAsync($"{CategoryTestHelper.CategoriesUrl}?{query}", token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var errors = (await ReadJsonAsync(response)).GetProperty("errors");
+        errors.TryGetProperty(expectedField, out _).ShouldBeTrue();
+    }
+
+    [Trait("Case", "CP-CAT-04")]
+    [Fact]
+    public async Task GetPaged_TwoUsers_ReturnsOnlyOwnCategories()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var otherToken = await client.RegisterAndGetTokenAsync(AuthTestHelper.OtherDemoEmail, AuthTestHelper.OtherDemoName);
+        await client.CreateCategoryAsync(token);
+        await client.CreateCategoryAsync(otherToken, CategoryTestHelper.OtherDemoCategoryName);
+
+        var page = await GetPageAsync(client, token, CategoryTestHelper.CategoriesUrl);
+
+        page.Items.Select(category => category.Name).ShouldBe([CategoryTestHelper.DemoCategoryName]);
+        page.TotalCount.ShouldBe(1);
+    }
+
+    [Trait("Case", "CP-CAT-04")]
+    [Fact]
+    public async Task GetPaged_WithoutToken_ReturnsUnauthorized()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync(CategoryTestHelper.CategoriesUrl, TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    private static async Task<PagedResponse<CategoryResponse>> GetPageAsync(HttpClient client, string token, string url)
+    {
+        var response = await client.GetWithTokenAsync(url, token);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        return (await response.Content.ReadFromJsonAsync<PagedResponse<CategoryResponse>>(TestContext.Current.CancellationToken))!;
     }
 
     private static async Task<JsonElement> ReadJsonAsync(HttpResponseMessage response)
