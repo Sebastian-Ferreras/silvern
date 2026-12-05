@@ -19,6 +19,7 @@ public class ExpenseService(
     IUnitOfWork unitOfWork,
     ICurrentUserService currentUserService,
     IValidator<CreateExpenseRequest> createValidator,
+    IValidator<UpdateExpenseRequest> updateValidator,
     IValidator<ExpenseFilterRequest> filterValidator) : IExpenseService
 {
     private const string NotFoundMessage = "El gasto no existe";
@@ -47,8 +48,7 @@ public class ExpenseService(
 
     public async Task<ExpenseResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        var expense = await expenseRepository.GetByIdAsync(currentUserService.UserId, id, cancellationToken)
-            ?? throw new NotFoundException(NotFoundMessage);
+        var expense = await FindOwnedAsync(currentUserService.UserId, id, cancellationToken);
 
         return expense.ToResponse();
     }
@@ -61,6 +61,42 @@ public class ExpenseService(
 
         return new PagedResponse<ExpenseResponse>(
             items.Select(expense => expense.ToResponse()).ToList(), filter.Page, filter.PageSize, totalCount);
+    }
+
+    public async Task<ExpenseResponse> UpdateAsync(int id, UpdateExpenseRequest request, CancellationToken cancellationToken = default)
+    {
+        await updateValidator.ValidateOrThrowAsync(request, cancellationToken);
+
+        var userId = currentUserService.UserId;
+        var expense = await FindOwnedAsync(userId, id, cancellationToken);
+        var category = await FindCategoryAsync(userId, request.CategoryId!.Value, cancellationToken);
+
+        expense.Update(
+            request.Amount!.Value,
+            request.Date!.Value,
+            request.Description,
+            request.PaymentMethod!.Value,
+            category);
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return expense.ToResponse();
+    }
+
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var expense = await FindOwnedAsync(currentUserService.UserId, id, cancellationToken);
+
+        expenseRepository.Remove(expense);
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<Expense> FindOwnedAsync(int userId, int id, CancellationToken cancellationToken)
+    {
+        var expense = await expenseRepository.GetByIdAsync(userId, id, cancellationToken);
+
+        return expense ?? throw new NotFoundException(NotFoundMessage);
     }
 
     private async Task<Category> FindCategoryAsync(int userId, int categoryId, CancellationToken cancellationToken)

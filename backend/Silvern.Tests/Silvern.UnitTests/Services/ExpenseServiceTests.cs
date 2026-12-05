@@ -36,6 +36,7 @@ public class ExpenseServiceTests
             _unitOfWork,
             _currentUserService,
             new CreateExpenseRequestValidator(),
+            new UpdateExpenseRequestValidator(),
             new ExpenseFilterRequestValidator());
     }
 
