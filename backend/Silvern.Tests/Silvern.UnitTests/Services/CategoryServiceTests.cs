@@ -35,6 +35,7 @@ public class CategoryServiceTests
             _unitOfWork,
             _currentUserService,
             new CreateCategoryRequestValidator(),
+            new UpdateCategoryRequestValidator(),
             new PaginationParamsValidator());
     }
 
@@ -149,5 +150,115 @@ public class CategoryServiceTests
 
         await _categoryRepository.DidNotReceive().GetPagedAsync(
             Arg.Any<int>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+    }
+
+    [Trait("Case", "CP-CAT-05")]
+    [Fact]
+    public async Task UpdateAsync_ValidName_RenamesCategory()
+    {
+        var category = new Category(DemoName, CurrentUserId);
+        _categoryRepository.GetByIdAsync(CurrentUserId, 3, Arg.Any<CancellationToken>()).Returns(category);
+
+        var response = await _service.UpdateAsync(3, new UpdateCategoryRequest("  Transporte  "), Token);
+
+        response.Name.ShouldBe("Transporte");
+        category.NormalizedName.ShouldBe("TRANSPORTE");
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Trait("Case", "CP-CAT-05")]
+    [Fact]
+    public async Task UpdateAsync_SameCategoryChangingOnlyCase_ExcludesItselfFromDuplicateCheck()
+    {
+        var category = new Category(DemoName, CurrentUserId);
+        _categoryRepository.GetByIdAsync(CurrentUserId, 3, Arg.Any<CancellationToken>()).Returns(category);
+
+        var response = await _service.UpdateAsync(3, new UpdateCategoryRequest("COMIDA"), Token);
+
+        response.Name.ShouldBe("COMIDA");
+        await _categoryRepository.Received(1).ExistsByNormalizedNameAsync(
+            CurrentUserId, DemoNormalizedName, category.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Trait("Case", "CP-CAT-05")]
+    [Fact]
+    public async Task UpdateAsync_ExistingName_ThrowsConflictExceptionAndKeepsName()
+    {
+        var category = new Category("Casa", CurrentUserId);
+        _categoryRepository.GetByIdAsync(CurrentUserId, 3, Arg.Any<CancellationToken>()).Returns(category);
+        _categoryRepository.ExistsByNormalizedNameAsync(
+            CurrentUserId, DemoNormalizedName, category.Id, Arg.Any<CancellationToken>()).Returns(true);
+
+        var exception = await Should.ThrowAsync<ConflictException>(
+            () => _service.UpdateAsync(3, new UpdateCategoryRequest(DemoName), Token));
+
+        exception.Message.ShouldBe(NameAlreadyExistsMessage);
+        category.Name.ShouldBe("Casa");
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ConcurrentDuplicateOnSave_ThrowsNameAlreadyExistsMessage()
+    {
+        _categoryRepository.GetByIdAsync(CurrentUserId, 3, Arg.Any<CancellationToken>())
+            .Returns(new Category("Casa", CurrentUserId));
+        _unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>())
+            .ThrowsAsync(new ConflictException("mensaje interno del proveedor"));
+
+        var exception = await Should.ThrowAsync<ConflictException>(
+            () => _service.UpdateAsync(3, new UpdateCategoryRequest(DemoName), Token));
+
+        exception.Message.ShouldBe(NameAlreadyExistsMessage);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_EmptyName_ThrowsValidationExceptionWithoutQuerying()
+    {
+        await Should.ThrowAsync<ValidationException>(
+            () => _service.UpdateAsync(3, new UpdateCategoryRequest("  "), Token));
+
+        await _categoryRepository.DidNotReceive().GetByIdAsync(
+            Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+    }
+
+    [Trait("Case", "CP-CAT-05")]
+    [Fact]
+    public async Task UpdateAsync_MissingOrForeignCategory_ThrowsNotFoundException()
+    {
+        _categoryRepository.GetByIdAsync(CurrentUserId, 3, Arg.Any<CancellationToken>())
+            .Returns((Category?)null);
+
+        var exception = await Should.ThrowAsync<NotFoundException>(
+            () => _service.UpdateAsync(3, new UpdateCategoryRequest(DemoName), Token));
+
+        exception.Message.ShouldBe(NotFoundMessage);
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Trait("Case", "CP-CAT-06")]
+    [Fact]
+    public async Task DeleteAsync_OwnCategory_RemovesAndSaves()
+    {
+        var category = new Category(DemoName, CurrentUserId);
+        _categoryRepository.GetByIdAsync(CurrentUserId, 3, Arg.Any<CancellationToken>()).Returns(category);
+
+        await _service.DeleteAsync(3, Token);
+
+        _categoryRepository.Received(1).Remove(category);
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Trait("Case", "CP-CAT-06")]
+    [Fact]
+    public async Task DeleteAsync_MissingOrForeignCategory_ThrowsNotFoundException()
+    {
+        _categoryRepository.GetByIdAsync(CurrentUserId, 3, Arg.Any<CancellationToken>())
+            .Returns((Category?)null);
+
+        var exception = await Should.ThrowAsync<NotFoundException>(() => _service.DeleteAsync(3, Token));
+
+        exception.Message.ShouldBe(NotFoundMessage);
+        _categoryRepository.DidNotReceive().Remove(Arg.Any<Category>());
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 }

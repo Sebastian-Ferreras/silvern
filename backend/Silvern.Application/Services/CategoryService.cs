@@ -17,6 +17,7 @@ public class CategoryService(
     IUnitOfWork unitOfWork,
     ICurrentUserService currentUserService,
     IValidator<CreateCategoryRequest> createValidator,
+    IValidator<UpdateCategoryRequest> updateValidator,
     IValidator<PaginationParams> paginationValidator) : ICategoryService
 {
     private const string NameAlreadyExistsMessage = "Ya existe una categoría con ese nombre";
@@ -39,28 +40,14 @@ public class CategoryService(
         var category = new Category(name, userId);
 
         await categoryRepository.AddAsync(category, cancellationToken);
-
-        try
-        {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-        }
-        catch (ConflictException)
-        {
-            // Dos altas simultaneas con el mismo nombre pasan la consulta previa y la segunda choca con el indice unico
-            throw new ConflictException(NameAlreadyExistsMessage);
-        }
+        await SaveCategoryAsync(cancellationToken);
 
         return category.ToResponse();
     }
 
     public async Task<CategoryResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        var category = await categoryRepository.GetByIdAsync(currentUserService.UserId, id, cancellationToken);
-
-        if (category is null)
-        {
-            throw new NotFoundException(NotFoundMessage);
-        }
+        var category = await FindOwnedAsync(currentUserService.UserId, id, cancellationToken);
 
         return category.ToResponse();
     }
@@ -74,5 +61,57 @@ public class CategoryService(
 
         return new PagedResponse<CategoryResponse>(
             items.Select(category => category.ToResponse()).ToList(), pagination.Page, pagination.PageSize, totalCount);
+    }
+
+    public async Task<CategoryResponse> UpdateAsync(int id, UpdateCategoryRequest request, CancellationToken cancellationToken = default)
+    {
+        var name = request.Name?.Trim() ?? string.Empty;
+
+        await updateValidator.ValidateOrThrowAsync(new UpdateCategoryRequest(name), cancellationToken);
+
+        var userId = currentUserService.UserId;
+        var category = await FindOwnedAsync(userId, id, cancellationToken);
+        var normalizedName = Category.NormalizeName(name);
+
+        // Se excluye la propia categoria para permitir cambiar solo mayusculas o espacios del mismo nombre
+        if (await categoryRepository.ExistsByNormalizedNameAsync(userId, normalizedName, category.Id, cancellationToken))
+        {
+            throw new ConflictException(NameAlreadyExistsMessage);
+        }
+
+        category.Rename(name);
+
+        await SaveCategoryAsync(cancellationToken);
+
+        return category.ToResponse();
+    }
+
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var category = await FindOwnedAsync(currentUserService.UserId, id, cancellationToken);
+
+        categoryRepository.Remove(category);
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<Category> FindOwnedAsync(int userId, int id, CancellationToken cancellationToken)
+    {
+        var category = await categoryRepository.GetByIdAsync(userId, id, cancellationToken);
+
+        return category ?? throw new NotFoundException(NotFoundMessage);
+    }
+
+    private async Task SaveCategoryAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConflictException)
+        {
+            // Dos escrituras simultaneas con el mismo nombre pasan la consulta previa y la segunda choca con el indice unico
+            throw new ConflictException(NameAlreadyExistsMessage);
+        }
     }
 }
