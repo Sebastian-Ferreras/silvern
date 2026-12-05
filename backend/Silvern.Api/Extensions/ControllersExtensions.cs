@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
+using System.Text.Json.Serialization;
 
 namespace Silvern.Api.Extensions;
 
@@ -11,6 +12,8 @@ public static class ControllersExtensions
     public static IServiceCollection AddApiControllers(this IServiceCollection services)
     {
         services.AddControllers()
+            // Sin enteros para que un metodo de pago numerico no se acepte por su posicion en el enum
+            .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)))
             .ConfigureApiBehaviorOptions(options =>
             {
                 // Los campos se validan con FluentValidation; aqui solo llegan errores de lectura del cuerpo, cuyos mensajes de MVC estan en ingles
