@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
 using Shouldly;
 using Silvern.Application.DTOs.Common;
 using Silvern.Application.DTOs.Request.Categories;
@@ -48,7 +47,7 @@ public class CategoriesEndpointsTests
         var response = await client.SendWithTokenAsync(HttpMethod.Post, CategoryTestHelper.CategoriesUrl, token, new CreateCategoryRequest(name));
 
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        var problem = await ReadJsonAsync(response);
+        var problem = await response.ReadJsonAsync();
         problem.GetProperty("detail").GetString().ShouldBe(DuplicateMessage);
     }
 
@@ -81,7 +80,7 @@ public class CategoriesEndpointsTests
         var response = await client.SendWithTokenAsync(HttpMethod.Post, CategoryTestHelper.CategoriesUrl, token, new CreateCategoryRequest(name));
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var errors = (await ReadJsonAsync(response)).GetProperty("errors");
+        var errors = (await response.ReadJsonAsync()).GetProperty("errors");
         errors.GetProperty("Name").EnumerateArray().Select(message => message.GetString()).ShouldBe([expectedMessage]);
     }
 
@@ -96,7 +95,7 @@ public class CategoriesEndpointsTests
         var response = await client.SendWithTokenAsync(HttpMethod.Post, CategoryTestHelper.CategoriesUrl, token, new CreateCategoryRequest(new string('a', TooLongNameLength)));
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var errors = (await ReadJsonAsync(response)).GetProperty("errors");
+        var errors = (await response.ReadJsonAsync()).GetProperty("errors");
         errors.TryGetProperty("Name", out _).ShouldBeTrue();
     }
 
@@ -236,7 +235,7 @@ public class CategoriesEndpointsTests
         var response = await client.GetWithTokenAsync($"{CategoryTestHelper.CategoriesUrl}?{query}", token);
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var errors = (await ReadJsonAsync(response)).GetProperty("errors");
+        var errors = (await response.ReadJsonAsync()).GetProperty("errors");
         errors.TryGetProperty(expectedField, out _).ShouldBeTrue();
     }
 
@@ -300,7 +299,7 @@ public class CategoriesEndpointsTests
         var response = await client.SendWithTokenAsync(HttpMethod.Put, CategoryTestHelper.CategoryUrl(other.Id), token, new UpdateCategoryRequest("  COMIDA "));
 
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        var problem = await ReadJsonAsync(response);
+        var problem = await response.ReadJsonAsync();
         problem.GetProperty("detail").GetString().ShouldBe(DuplicateMessage);
     }
 
@@ -335,7 +334,7 @@ public class CategoriesEndpointsTests
         var response = await client.SendWithTokenAsync(HttpMethod.Put, CategoryTestHelper.CategoryUrl(created.Id), token, new UpdateCategoryRequest(name));
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var errors = (await ReadJsonAsync(response)).GetProperty("errors");
+        var errors = (await response.ReadJsonAsync()).GetProperty("errors");
         errors.TryGetProperty("Name", out _).ShouldBeTrue();
     }
 
@@ -438,10 +437,5 @@ public class CategoriesEndpointsTests
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
 
         return (await response.Content.ReadFromJsonAsync<PagedResponse<CategoryResponse>>(TestContext.Current.CancellationToken))!;
-    }
-
-    private static async Task<JsonElement> ReadJsonAsync(HttpResponseMessage response)
-    {
-        return await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
     }
 }
