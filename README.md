@@ -114,7 +114,7 @@ Todas las rutas requieren token y solo ven las categorías del usuario autentica
 | `PUT` | `/api/categories/{id}` | Renombra una categoría (200) |
 | `DELETE` | `/api/categories/{id}` | Elimina una categoría (204) |
 
-El nombre es obligatorio y admite hasta 50 caracteres. Se recortan los espacios de los extremos y se colapsan los repetidos del interior. No puede repetirse por usuario sin importar mayúsculas ni espacios: responde 409. Dos usuarios sí pueden tener el mismo nombre.
+El nombre es obligatorio y admite hasta 50 caracteres. Se recortan los espacios de los extremos y se colapsan los repetidos del interior. No puede repetirse por usuario sin importar mayúsculas ni espacios: responde 409. Dos usuarios sí pueden tener el mismo nombre. Una categoría con gastos no se puede eliminar: responde 409.
 
 ### Paginación
 
@@ -131,6 +131,51 @@ Los listados reciben `page` (por defecto 1) y `pageSize` (por defecto 20, máxim
 ```
 
 Una página mayor a `totalPages` devuelve `items` vacío.
+
+## Gastos
+
+Todas las rutas requieren token y solo ven los gastos del usuario autenticado. Un gasto ajeno responde 404, igual que uno inexistente.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/expenses` | Lista los gastos paginados y filtrados (200) |
+| `GET` | `/api/expenses/{id}` | Devuelve un gasto (200) |
+| `POST` | `/api/expenses` | Crea un gasto (201) |
+| `PUT` | `/api/expenses/{id}` | Edita todos los campos de un gasto (200) |
+| `DELETE` | `/api/expenses/{id}` | Elimina un gasto (204) |
+
+Ejemplo de cuerpo para `POST` y `PUT`:
+
+```json
+{
+  "amount": 12.5,
+  "date": "2026-11-15",
+  "description": "Almuerzo",
+  "categoryId": 1,
+  "paymentMethod": "Card"
+}
+```
+
+- `amount`: obligatorio, mayor que 0 y con hasta 2 decimales. Más decimales responde 400, no se redondea. La respuesta siempre lo devuelve con 2 decimales (`12.50`).
+- `date`: obligatoria, formato `yyyy-MM-dd`. Se admiten fechas futuras.
+- `description`: opcional, hasta 200 caracteres. Se recortan los espacios de los extremos y una descripción vacía se guarda como `null`.
+- `categoryId`: obligatorio y debe ser una categoría del usuario. Una inexistente o ajena responde 400 sin distinguir cuál es.
+- `paymentMethod`: obligatorio, uno de `Cash`, `Card` o `Transfer`. Se envía y se recibe como texto; un valor distinto responde 400.
+
+La respuesta incluye además `id` y `categoryName`.
+
+### Filtros del listado
+
+Además de `page` y `pageSize` (ver [Paginación](#paginación)), `GET /api/expenses` acepta filtros opcionales que se combinan entre sí:
+
+| Parámetro | Descripción |
+|---|---|
+| `from` | Fecha inicial, incluida (`yyyy-MM-dd`) |
+| `to` | Fecha final, incluida (`yyyy-MM-dd`) |
+| `categoryId` | Solo los gastos de esa categoría |
+| `paymentMethod` | Solo los gastos con ese método de pago |
+
+Un `from` posterior a `to` responde 400; si son iguales se obtiene el gasto de ese día. El orden es por fecha descendente y, a igual fecha, por `id` descendente. Por ejemplo: `/api/expenses?from=2026-11-01&to=2026-11-30&paymentMethod=Card&page=1&pageSize=10`.
 
 ## Estructura
 
