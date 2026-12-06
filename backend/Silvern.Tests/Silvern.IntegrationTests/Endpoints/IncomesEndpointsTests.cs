@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Shouldly;
+using Silvern.Application.DTOs.Common;
 using Silvern.Application.DTOs.Response.Incomes;
 using Silvern.IntegrationTests.Support;
 
@@ -141,5 +142,132 @@ public class IncomesEndpointsTests
         var response = await client.GetAsync(IncomeTestHelper.IncomeUrl(1), TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Trait("Case", "CP-ING-04")]
+    [Fact]
+    public async Task GetPaged_WithoutQuery_ReturnsFirstPageWithDefaultsAndTotals()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        const int incomeCount = 21;
+        for (var index = 0; index < incomeCount; index++)
+        {
+            await client.CreateIncomeAsync(token);
+        }
+
+        var page = await client.GetIncomesPageAsync(token);
+
+        page.Page.ShouldBe(PaginationParams.DefaultPage);
+        page.PageSize.ShouldBe(PaginationParams.DefaultPageSize);
+        page.Items.Count.ShouldBe(PaginationParams.DefaultPageSize);
+        page.TotalCount.ShouldBe(incomeCount);
+        page.TotalPages.ShouldBe(2);
+    }
+
+    [Trait("Case", "CP-ING-04")]
+    [Fact]
+    public async Task GetPaged_DateRange_IncludesBothEnds()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var from = IncomeTestHelper.DemoDate;
+        var to = from.AddDays(2);
+        await client.CreateIncomeAsync(token, date: from.AddDays(-1));
+        var first = await client.CreateIncomeAsync(token, date: from);
+        var middle = await client.CreateIncomeAsync(token, date: from.AddDays(1));
+        var last = await client.CreateIncomeAsync(token, date: to);
+        await client.CreateIncomeAsync(token, date: to.AddDays(1));
+
+        var page = await client.GetIncomesPageAsync(token, $"?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}");
+
+        page.Items.Select(income => income.Id).ShouldBe([last.Id, middle.Id, first.Id]);
+        page.TotalCount.ShouldBe(3);
+    }
+
+    [Trait("Case", "CP-ING-04")]
+    [Fact]
+    public async Task GetPaged_PageAndPageSize_TrimsItemsAndReportsTotals()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var created = new List<IncomeResponse>();
+        for (var index = 0; index < 5; index++)
+        {
+            created.Add(await client.CreateIncomeAsync(token, date: IncomeTestHelper.DemoDate.AddDays(index)));
+        }
+
+        var page = await client.GetIncomesPageAsync(token, "?page=2&pageSize=2");
+
+        page.Items.Select(income => income.Id).ShouldBe([created[2].Id, created[1].Id]);
+        page.Page.ShouldBe(2);
+        page.PageSize.ShouldBe(2);
+        page.TotalCount.ShouldBe(5);
+        page.TotalPages.ShouldBe(3);
+    }
+
+    [Trait("Case", "CP-ING-04")]
+    [Fact]
+    public async Task GetPaged_FromAfterTo_ReturnsBadRequestOnFrom()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+
+        var response = await client.GetWithTokenAsync($"{IncomeTestHelper.IncomesUrl}?from=2026-11-20&to=2026-11-10", token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var errors = (await response.ReadJsonAsync()).GetProperty("errors");
+        errors.TryGetProperty("From", out _).ShouldBeTrue();
+    }
+
+    [Trait("Case", "CP-ING-04")]
+    [Theory]
+    [InlineData("pageSize=101", "PageSize")]
+    [InlineData("pageSize=0", "PageSize")]
+    [InlineData("page=0", "Page")]
+    public async Task GetPaged_OutOfRangePagination_ReturnsBadRequestWithErrors(string query, string expectedField)
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+
+        var response = await client.GetWithTokenAsync($"{IncomeTestHelper.IncomesUrl}?{query}", token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var errors = (await response.ReadJsonAsync()).GetProperty("errors");
+        errors.TryGetProperty(expectedField, out _).ShouldBeTrue();
+    }
+
+    [Trait("Case", "CP-ING-05")]
+    [Fact]
+    public async Task GetPaged_WithoutToken_ReturnsUnauthorized()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync(IncomeTestHelper.IncomesUrl, TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Trait("Case", "CP-ING-05")]
+    [Fact]
+    public async Task GetPaged_TwoUsers_ReturnsOnlyOwnIncomes()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var otherToken = await client.RegisterAndGetTokenAsync(AuthTestHelper.OtherDemoEmail, AuthTestHelper.OtherDemoName);
+        var own = await client.CreateIncomeAsync(token);
+        await client.CreateIncomeAsync(otherToken);
+
+        var page = await client.GetIncomesPageAsync(token);
+
+        page.Items.Select(income => income.Id).ShouldBe([own.Id]);
+        page.TotalCount.ShouldBe(1);
     }
 }
