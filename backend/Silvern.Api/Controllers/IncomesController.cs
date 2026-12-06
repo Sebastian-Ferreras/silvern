@@ -44,4 +44,27 @@ public sealed class IncomesController(IIncomeService incomeService) : Controller
 
         return CreatedAtAction(nameof(GetById), new { id = income.Id }, income);
     }
+
+    [HttpPut("{id:int}")]
+    [ProducesResponseType<IncomeResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Update(int id, UpdateIncomeRequest request, CancellationToken cancellationToken)
+    {
+        var income = await incomeService.UpdateAsync(id, request, cancellationToken);
+
+        return Ok(income);
+    }
+
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        await incomeService.DeleteAsync(id, cancellationToken);
+
+        return NoContent();
+    }
 }
