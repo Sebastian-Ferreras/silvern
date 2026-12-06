@@ -13,6 +13,8 @@ public class ExpensesEndpointsTests
     private const decimal SmallestAmount = 0.01m;
     private const string InvalidFormatMessage = "Los parámetros o el cuerpo de la solicitud no tienen un formato válido";
     private const string OtherPaymentMethod = "Cash";
+    private const string UpdatedDescription = "Cena";
+    private const decimal UpdatedAmount = 30m;
 
     [Trait("Case", "CP-GAS-01")]
     [Trait("Case", "CP-GAS-04")]
@@ -334,5 +336,175 @@ public class ExpensesEndpointsTests
 
         page.Items.Select(expense => expense.Id).ShouldBe([own.Id]);
         page.TotalCount.ShouldBe(1);
+    }
+
+    [Trait("Case", "CP-GAS-05")]
+    [Fact]
+    public async Task Update_AllFieldsAndNewCategory_ReturnsOkWithNewValues()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var category = await client.CreateCategoryAsync(token);
+        var newCategory = await client.CreateCategoryAsync(token, CategoryTestHelper.OtherDemoCategoryName);
+        var created = await client.CreateExpenseAsync(token, category.Id);
+        var newDate = ExpenseTestHelper.DemoDate.AddDays(3);
+        var body = ExpenseTestHelper.ExpenseBody(newCategory.Id, UpdatedAmount, OtherPaymentMethod, UpdatedDescription, newDate);
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Put, ExpenseTestHelper.ExpenseUrl(created.Id), token, body);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var expense = await response.Content.ReadFromJsonAsync<ExpenseResponse>(ExpenseTestHelper.JsonOptions, TestContext.Current.CancellationToken);
+        expense.ShouldNotBeNull();
+        expense.Id.ShouldBe(created.Id);
+        expense.Amount.ShouldBe(UpdatedAmount);
+        expense.Date.ShouldBe(newDate);
+        expense.Description.ShouldBe(UpdatedDescription);
+        expense.CategoryId.ShouldBe(newCategory.Id);
+        expense.CategoryName.ShouldBe(newCategory.Name);
+        expense.PaymentMethod.ToString().ShouldBe(OtherPaymentMethod);
+        var stored = await client.GetWithTokenAsync(ExpenseTestHelper.ExpenseUrl(created.Id), token);
+        (await stored.Content.ReadFromJsonAsync<ExpenseResponse>(ExpenseTestHelper.JsonOptions, TestContext.Current.CancellationToken)).ShouldBe(expense);
+    }
+
+    [Trait("Case", "CP-GAS-05")]
+    [Fact]
+    public async Task Update_NonPositiveAmount_ReturnsBadRequestWithErrors()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var category = await client.CreateCategoryAsync(token);
+        var created = await client.CreateExpenseAsync(token, category.Id);
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Put, ExpenseTestHelper.ExpenseUrl(created.Id), token, ExpenseTestHelper.ExpenseBody(category.Id, 0));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var errors = (await response.ReadJsonAsync()).GetProperty("errors");
+        errors.TryGetProperty("Amount", out _).ShouldBeTrue();
+    }
+
+    [Trait("Case", "CP-GAS-05")]
+    [Fact]
+    public async Task Update_CategoryOfAnotherUser_ReturnsBadRequestOnCategoryId()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var otherToken = await client.RegisterAndGetTokenAsync(AuthTestHelper.OtherDemoEmail, AuthTestHelper.OtherDemoName);
+        var category = await client.CreateCategoryAsync(token);
+        var othersCategory = await client.CreateCategoryAsync(otherToken);
+        var created = await client.CreateExpenseAsync(token, category.Id);
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Put, ExpenseTestHelper.ExpenseUrl(created.Id), token, ExpenseTestHelper.ExpenseBody(othersCategory.Id));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var errors = (await response.ReadJsonAsync()).GetProperty("errors");
+        errors.GetProperty("CategoryId").EnumerateArray().Select(message => message.GetString()).ShouldBe([InvalidCategoryMessage]);
+    }
+
+    [Trait("Case", "CP-GAS-11")]
+    [Fact]
+    public async Task Update_UnknownId_ReturnsNotFound()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var category = await client.CreateCategoryAsync(token);
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Put, ExpenseTestHelper.ExpenseUrl(int.MaxValue), token, ExpenseTestHelper.ExpenseBody(category.Id));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Trait("Case", "CP-GAS-11")]
+    [Fact]
+    public async Task Update_WithoutToken_ReturnsUnauthorized()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.PutAsJsonAsync(ExpenseTestHelper.ExpenseUrl(1), ExpenseTestHelper.ExpenseBody(1), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Trait("Case", "CP-GAS-11")]
+    [Fact]
+    public async Task Update_ExpenseOfAnotherUser_ReturnsNotFoundAndKeepsExpense()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var otherToken = await client.RegisterAndGetTokenAsync(AuthTestHelper.OtherDemoEmail, AuthTestHelper.OtherDemoName);
+        var category = await client.CreateCategoryAsync(token);
+        var otherCategory = await client.CreateCategoryAsync(otherToken);
+        var created = await client.CreateExpenseAsync(token, category.Id);
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Put, ExpenseTestHelper.ExpenseUrl(created.Id), otherToken, ExpenseTestHelper.ExpenseBody(otherCategory.Id, UpdatedAmount));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var stored = await client.GetWithTokenAsync(ExpenseTestHelper.ExpenseUrl(created.Id), token);
+        (await stored.Content.ReadFromJsonAsync<ExpenseResponse>(ExpenseTestHelper.JsonOptions, TestContext.Current.CancellationToken)).ShouldBe(created);
+    }
+
+    [Trait("Case", "CP-GAS-05")]
+    [Fact]
+    public async Task Delete_OwnExpense_ReturnsNoContentAndThenNotFound()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var category = await client.CreateCategoryAsync(token);
+        var created = await client.CreateExpenseAsync(token, category.Id);
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Delete, ExpenseTestHelper.ExpenseUrl(created.Id), token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var afterwards = await client.GetWithTokenAsync(ExpenseTestHelper.ExpenseUrl(created.Id), token);
+        afterwards.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Trait("Case", "CP-GAS-11")]
+    [Fact]
+    public async Task Delete_UnknownId_ReturnsNotFound()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Delete, ExpenseTestHelper.ExpenseUrl(int.MaxValue), token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Trait("Case", "CP-GAS-11")]
+    [Fact]
+    public async Task Delete_WithoutToken_ReturnsUnauthorized()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.DeleteAsync(ExpenseTestHelper.ExpenseUrl(1), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Trait("Case", "CP-GAS-11")]
+    [Fact]
+    public async Task Delete_ExpenseOfAnotherUser_ReturnsNotFoundAndKeepsExpense()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var otherToken = await client.RegisterAndGetTokenAsync(AuthTestHelper.OtherDemoEmail, AuthTestHelper.OtherDemoName);
+        var category = await client.CreateCategoryAsync(token);
+        var created = await client.CreateExpenseAsync(token, category.Id);
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Delete, ExpenseTestHelper.ExpenseUrl(created.Id), otherToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var stored = await client.GetWithTokenAsync(ExpenseTestHelper.ExpenseUrl(created.Id), token);
+        stored.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 }
