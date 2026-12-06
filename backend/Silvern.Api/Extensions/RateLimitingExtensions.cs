@@ -12,6 +12,7 @@ public static class RateLimitingExtensions
     private const string PermitLimitKey = "RateLimiting:Auth:PermitLimit";
     private const string WindowSecondsKey = "RateLimiting:Auth:WindowSeconds";
     private const string UnknownClient = "unknown";
+    private const string TooManyRequestsType = "https://tools.ietf.org/html/rfc6585#section-4";
     private const string TooManyRequestsTitle = "Demasiados intentos";
     private const string TooManyRequestsDetail = "Superaste el número de intentos permitidos. Inténtalo de nuevo más tarde";
     private const string InvalidConfigurationMessage = "RateLimiting:Auth requiere PermitLimit y WindowSeconds mayores a cero";
@@ -61,6 +62,7 @@ public static class RateLimitingExtensions
                     HttpContext = httpContext,
                     ProblemDetails = new ProblemDetails
                     {
+                        Type = TooManyRequestsType,
                         Status = StatusCodes.Status429TooManyRequests,
                         Title = TooManyRequestsTitle,
                         Detail = TooManyRequestsDetail
