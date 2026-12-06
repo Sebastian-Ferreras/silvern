@@ -44,4 +44,27 @@ public sealed class ExpensesController(IExpenseService expenseService) : Control
 
         return CreatedAtAction(nameof(GetById), new { id = expense.Id }, expense);
     }
+
+    [HttpPut("{id:int}")]
+    [ProducesResponseType<ExpenseResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Update(int id, UpdateExpenseRequest request, CancellationToken cancellationToken)
+    {
+        var expense = await expenseService.UpdateAsync(id, request, cancellationToken);
+
+        return Ok(expense);
+    }
+
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        await expenseService.DeleteAsync(id, cancellationToken);
+
+        return NoContent();
+    }
 }
