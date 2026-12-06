@@ -177,6 +177,47 @@ Además de `page` y `pageSize` (ver [Paginación](#paginación)), `GET /api/expe
 
 Un `from` posterior a `to` responde 400; si son iguales se obtiene el gasto de ese día. El orden es por fecha descendente y, a igual fecha, por `id` descendente. Por ejemplo: `/api/expenses?from=2026-11-01&to=2026-11-30&paymentMethod=Card&page=1&pageSize=10`.
 
+## Ingresos
+
+Todas las rutas requieren token y solo ven los ingresos del usuario autenticado. Un ingreso ajeno responde 404, igual que uno inexistente.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/incomes` | Lista los ingresos paginados y filtrados (200) |
+| `GET` | `/api/incomes/{id}` | Devuelve un ingreso (200) |
+| `POST` | `/api/incomes` | Crea un ingreso (201) |
+| `PUT` | `/api/incomes/{id}` | Edita todos los campos de un ingreso (200) |
+| `DELETE` | `/api/incomes/{id}` | Elimina un ingreso (204) |
+
+Ejemplo de cuerpo para `POST` y `PUT`:
+
+```json
+{
+  "amount": 12.5,
+  "date": "2026-11-15",
+  "source": "Salario",
+  "description": "Pago mensual"
+}
+```
+
+- `amount`: obligatorio, mayor que 0 y con hasta 2 decimales. Más decimales responde 400, no se redondea. La respuesta siempre lo devuelve con 2 decimales (`12.50`).
+- `date`: obligatoria, formato `yyyy-MM-dd`. Se admiten fechas futuras.
+- `source`: obligatoria, hasta 100 caracteres. Se recortan los espacios de los extremos y una fuente con solo espacios responde 400.
+- `description`: opcional, hasta 200 caracteres. Se recortan los espacios de los extremos y una descripción vacía se guarda como `null`.
+
+La respuesta incluye además `id`.
+
+### Filtros del listado de ingresos
+
+Además de `page` y `pageSize` (ver [Paginación](#paginación)), `GET /api/incomes` acepta filtros opcionales que se combinan entre sí:
+
+| Parámetro | Descripción |
+|---|---|
+| `from` | Fecha inicial, incluida (`yyyy-MM-dd`) |
+| `to` | Fecha final, incluida (`yyyy-MM-dd`) |
+
+Un `from` posterior a `to` responde 400; si son iguales se obtienen los ingresos de ese día. El orden es por fecha descendente y, a igual fecha, por `id` descendente. Por ejemplo: `/api/incomes?from=2026-11-01&to=2026-11-30&page=1&pageSize=10`.
+
 ## Estructura
 
 ```text
