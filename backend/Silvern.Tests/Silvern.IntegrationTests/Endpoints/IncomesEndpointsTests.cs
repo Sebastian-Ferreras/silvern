@@ -270,4 +270,161 @@ public class IncomesEndpointsTests
         page.Items.Select(income => income.Id).ShouldBe([own.Id]);
         page.TotalCount.ShouldBe(1);
     }
+
+    [Trait("Case", "CP-ING-03")]
+    [Fact]
+    public async Task Update_OwnIncome_ReturnsOkWithAllFields()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var created = await client.CreateIncomeAsync(token);
+        var newDate = IncomeTestHelper.DemoDate.AddDays(3);
+
+        var response = await client.SendWithTokenAsync(
+            HttpMethod.Put,
+            IncomeTestHelper.IncomeUrl(created.Id),
+            token,
+            IncomeTestHelper.IncomeBody(20m, "Freelance", "Proyecto web", newDate));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var body = await response.ReadJsonAsync();
+        body.GetProperty("id").GetInt32().ShouldBe(created.Id);
+        body.GetProperty("amount").GetRawText().ShouldBe("20.00");
+        body.GetProperty("date").GetString().ShouldBe(newDate.ToString("yyyy-MM-dd"));
+        body.GetProperty("source").GetString().ShouldBe("Freelance");
+        body.GetProperty("description").GetString().ShouldBe("Proyecto web");
+    }
+
+    [Trait("Case", "CP-ING-03")]
+    [Fact]
+    public async Task Update_InvalidRequest_ReturnsBadRequestAndKeepsIncome()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var created = await client.CreateIncomeAsync(token);
+
+        var response = await client.SendWithTokenAsync(
+            HttpMethod.Put,
+            IncomeTestHelper.IncomeUrl(created.Id),
+            token,
+            IncomeTestHelper.IncomeBody(0m));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var errors = (await response.ReadJsonAsync()).GetProperty("errors");
+        errors.TryGetProperty("Amount", out _).ShouldBeTrue();
+        var stored = await client.GetWithTokenAsync(IncomeTestHelper.IncomeUrl(created.Id), token);
+        var income = await stored.Content.ReadFromJsonAsync<IncomeResponse>(IncomeTestHelper.JsonOptions, TestContext.Current.CancellationToken);
+        income.ShouldBe(created);
+    }
+
+    [Trait("Case", "CP-ING-03")]
+    [Fact]
+    public async Task Update_UnknownId_ReturnsNotFound()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+
+        var response = await client.SendWithTokenAsync(
+            HttpMethod.Put,
+            IncomeTestHelper.IncomeUrl(int.MaxValue),
+            token,
+            IncomeTestHelper.IncomeBody());
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Trait("Case", "CP-ING-05")]
+    [Fact]
+    public async Task Update_IncomeOfAnotherUser_ReturnsNotFoundAndKeepsIncome()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var otherToken = await client.RegisterAndGetTokenAsync(AuthTestHelper.OtherDemoEmail, AuthTestHelper.OtherDemoName);
+        var created = await client.CreateIncomeAsync(token);
+
+        var response = await client.SendWithTokenAsync(
+            HttpMethod.Put,
+            IncomeTestHelper.IncomeUrl(created.Id),
+            otherToken,
+            IncomeTestHelper.IncomeBody(99m, "Ajeno"));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var stored = await client.GetWithTokenAsync(IncomeTestHelper.IncomeUrl(created.Id), token);
+        var income = await stored.Content.ReadFromJsonAsync<IncomeResponse>(IncomeTestHelper.JsonOptions, TestContext.Current.CancellationToken);
+        income.ShouldBe(created);
+    }
+
+    [Trait("Case", "CP-ING-05")]
+    [Fact]
+    public async Task Update_WithoutToken_ReturnsUnauthorized()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.PutAsJsonAsync(IncomeTestHelper.IncomeUrl(1), IncomeTestHelper.IncomeBody(), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Trait("Case", "CP-ING-03")]
+    [Fact]
+    public async Task Delete_OwnIncome_ReturnsNoContentAndThenNotFound()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var created = await client.CreateIncomeAsync(token);
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Delete, IncomeTestHelper.IncomeUrl(created.Id), token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var afterDelete = await client.GetWithTokenAsync(IncomeTestHelper.IncomeUrl(created.Id), token);
+        afterDelete.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Trait("Case", "CP-ING-03")]
+    [Fact]
+    public async Task Delete_UnknownId_ReturnsNotFound()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Delete, IncomeTestHelper.IncomeUrl(int.MaxValue), token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Trait("Case", "CP-ING-05")]
+    [Fact]
+    public async Task Delete_IncomeOfAnotherUser_ReturnsNotFoundAndKeepsIncome()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var otherToken = await client.RegisterAndGetTokenAsync(AuthTestHelper.OtherDemoEmail, AuthTestHelper.OtherDemoName);
+        var created = await client.CreateIncomeAsync(token);
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Delete, IncomeTestHelper.IncomeUrl(created.Id), otherToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var stored = await client.GetWithTokenAsync(IncomeTestHelper.IncomeUrl(created.Id), token);
+        stored.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Trait("Case", "CP-ING-05")]
+    [Fact]
+    public async Task Delete_WithoutToken_ReturnsUnauthorized()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.DeleteAsync(IncomeTestHelper.IncomeUrl(1), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
 }
