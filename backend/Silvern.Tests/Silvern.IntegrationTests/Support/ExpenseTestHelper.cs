@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Silvern.Application.DTOs.Common;
 using Silvern.Application.DTOs.Response.Expenses;
 
 namespace Silvern.IntegrationTests.Support;
@@ -43,11 +44,24 @@ public static class ExpenseTestHelper
         this HttpClient client,
         string token,
         int categoryId,
-        decimal amount = DemoAmount)
+        decimal amount = DemoAmount,
+        DateOnly? date = null,
+        string paymentMethod = DemoPaymentMethod)
     {
-        var response = await client.SendWithTokenAsync(HttpMethod.Post, ExpensesUrl, token, ExpenseBody(categoryId, amount));
+        var response = await client.SendWithTokenAsync(HttpMethod.Post, ExpensesUrl, token, ExpenseBody(categoryId, amount, paymentMethod, date: date));
         response.EnsureSuccessStatusCode();
 
         return (await response.Content.ReadFromJsonAsync<ExpenseResponse>(JsonOptions, TestContext.Current.CancellationToken))!;
+    }
+
+    public static async Task<PagedResponse<ExpenseResponse>> GetExpensesPageAsync(
+        this HttpClient client,
+        string token,
+        string query = "")
+    {
+        var response = await client.GetWithTokenAsync($"{ExpensesUrl}{query}", token);
+        response.EnsureSuccessStatusCode();
+
+        return (await response.Content.ReadFromJsonAsync<PagedResponse<ExpenseResponse>>(JsonOptions, TestContext.Current.CancellationToken))!;
     }
 }
