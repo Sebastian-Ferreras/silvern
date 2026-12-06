@@ -10,6 +10,8 @@ namespace Silvern.IntegrationTests.Endpoints;
 
 public class CategoriesEndpointsTests
 {
+    private const string InvalidFormatMessage = "Los parámetros o el cuerpo de la solicitud no tienen un formato válido";
+    private const string HasRelatedRecordsMessage = "La categoría tiene gastos o presupuestos asociados";
     private const string DuplicateMessage = "Ya existe una categoría con ese nombre";
     private const int TooLongNameLength = 51;
 
@@ -239,6 +241,20 @@ public class CategoriesEndpointsTests
         errors.TryGetProperty(expectedField, out _).ShouldBeTrue();
     }
 
+    [Fact]
+    public async Task GetPaged_MalformedPageParameter_ReturnsBadRequestWithGenericDetail()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+
+        var response = await client.GetWithTokenAsync($"{CategoryTestHelper.CategoriesUrl}?page=abc", token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.ReadJsonAsync();
+        problem.GetProperty("detail").GetString().ShouldBe(InvalidFormatMessage);
+    }
+
     [Trait("Case", "CP-CAT-04")]
     [Fact]
     public async Task GetPaged_TwoUsers_ReturnsOnlyOwnCategories()
@@ -380,6 +396,27 @@ public class CategoriesEndpointsTests
         var page = await GetPageAsync(client, token, CategoryTestHelper.CategoriesUrl);
         page.Items.ShouldBeEmpty();
         page.TotalCount.ShouldBe(0);
+    }
+
+    [Trait("Case", "CP-CAT-07")]
+    [Fact]
+    public async Task Delete_CategoryWithExpenses_ReturnsConflictAndKeepsCategoryAndExpense()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var category = await client.CreateCategoryAsync(token);
+        var expense = await client.CreateExpenseAsync(token, category.Id);
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Delete, CategoryTestHelper.CategoryUrl(category.Id), token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        var problem = await response.ReadJsonAsync();
+        problem.GetProperty("detail").GetString().ShouldBe(HasRelatedRecordsMessage);
+        var categoryResponse = await client.GetWithTokenAsync(CategoryTestHelper.CategoryUrl(category.Id), token);
+        categoryResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var expenseResponse = await client.GetWithTokenAsync(ExpenseTestHelper.ExpenseUrl(expense.Id), token);
+        expenseResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Trait("Case", "CP-CAT-06")]

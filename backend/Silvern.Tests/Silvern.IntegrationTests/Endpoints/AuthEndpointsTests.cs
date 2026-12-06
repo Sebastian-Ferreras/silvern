@@ -292,6 +292,6 @@ public class AuthEndpointsTests
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var problem = await response.ReadJsonAsync();
         problem.GetProperty("title").GetString().ShouldBe("La solicitud no es válida");
-        problem.GetProperty("detail").GetString().ShouldBe("El cuerpo de la solicitud falta o no tiene un formato JSON válido");
+        problem.GetProperty("detail").GetString().ShouldBe("Los parámetros o el cuerpo de la solicitud no tienen un formato válido");
     }
 }

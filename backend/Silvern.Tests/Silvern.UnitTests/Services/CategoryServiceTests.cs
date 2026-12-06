@@ -20,8 +20,10 @@ public class CategoryServiceTests
     private const string DemoNormalizedName = "COMIDA";
     private const string NameAlreadyExistsMessage = "Ya existe una categoría con ese nombre";
     private const string NotFoundMessage = "La categoría no existe";
+    private const string HasRelatedRecordsMessage = "La categoría tiene gastos o presupuestos asociados";
 
     private readonly ICategoryRepository _categoryRepository = Substitute.For<ICategoryRepository>();
+    private readonly IExpenseRepository _expenseRepository = Substitute.For<IExpenseRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly ICurrentUserService _currentUserService = Substitute.For<ICurrentUserService>();
     private readonly CategoryService _service;
@@ -32,6 +34,7 @@ public class CategoryServiceTests
 
         _service = new CategoryService(
             _categoryRepository,
+            _expenseRepository,
             _unitOfWork,
             _currentUserService,
             new CreateCategoryRequestValidator(),
@@ -258,6 +261,21 @@ public class CategoryServiceTests
         var exception = await Should.ThrowAsync<NotFoundException>(() => _service.DeleteAsync(3, Token));
 
         exception.Message.ShouldBe(NotFoundMessage);
+        _categoryRepository.DidNotReceive().Remove(Arg.Any<Category>());
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Trait("Case", "CP-CAT-07")]
+    [Fact]
+    public async Task DeleteAsync_CategoryWithExpenses_ThrowsConflictException()
+    {
+        var category = new Category(DemoName, CurrentUserId);
+        _categoryRepository.GetByIdAsync(CurrentUserId, 3, Arg.Any<CancellationToken>()).Returns(category);
+        _expenseRepository.ExistsByCategoryAsync(CurrentUserId, category.Id, Arg.Any<CancellationToken>()).Returns(true);
+
+        var exception = await Should.ThrowAsync<ConflictException>(() => _service.DeleteAsync(3, Token));
+
+        exception.Message.ShouldBe(HasRelatedRecordsMessage);
         _categoryRepository.DidNotReceive().Remove(Arg.Any<Category>());
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
