@@ -14,6 +14,7 @@ namespace Silvern.Application.Services;
 
 public class CategoryService(
     ICategoryRepository categoryRepository,
+    IExpenseRepository expenseRepository,
     IUnitOfWork unitOfWork,
     ICurrentUserService currentUserService,
     IValidator<CreateCategoryRequest> createValidator,
@@ -22,6 +23,7 @@ public class CategoryService(
 {
     private const string NameAlreadyExistsMessage = "Ya existe una categoría con ese nombre";
     private const string NotFoundMessage = "La categoría no existe";
+    private const string HasRelatedRecordsMessage = "La categoría tiene gastos o presupuestos asociados";
 
     public async Task<CategoryResponse> CreateAsync(CreateCategoryRequest request, CancellationToken cancellationToken = default)
     {
@@ -88,7 +90,13 @@ public class CategoryService(
 
     public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var category = await FindOwnedAsync(currentUserService.UserId, id, cancellationToken);
+        var userId = currentUserService.UserId;
+        var category = await FindOwnedAsync(userId, id, cancellationToken);
+
+        if (await expenseRepository.ExistsByCategoryAsync(userId, category.Id, cancellationToken))
+        {
+            throw new ConflictException(HasRelatedRecordsMessage);
+        }
 
         categoryRepository.Remove(category);
 

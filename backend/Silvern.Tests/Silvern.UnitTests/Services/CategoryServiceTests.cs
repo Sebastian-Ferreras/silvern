@@ -22,6 +22,7 @@ public class CategoryServiceTests
     private const string NotFoundMessage = "La categoría no existe";
 
     private readonly ICategoryRepository _categoryRepository = Substitute.For<ICategoryRepository>();
+    private readonly IExpenseRepository _expenseRepository = Substitute.For<IExpenseRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly ICurrentUserService _currentUserService = Substitute.For<ICurrentUserService>();
     private readonly CategoryService _service;
@@ -32,6 +33,7 @@ public class CategoryServiceTests
 
         _service = new CategoryService(
             _categoryRepository,
+            _expenseRepository,
             _unitOfWork,
             _currentUserService,
             new CreateCategoryRequestValidator(),
