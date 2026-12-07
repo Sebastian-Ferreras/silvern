@@ -24,6 +24,7 @@ public class CategoryServiceTests
 
     private readonly ICategoryRepository _categoryRepository = Substitute.For<ICategoryRepository>();
     private readonly IExpenseRepository _expenseRepository = Substitute.For<IExpenseRepository>();
+    private readonly IBudgetRepository _budgetRepository = Substitute.For<IBudgetRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly ICurrentUserService _currentUserService = Substitute.For<ICurrentUserService>();
     private readonly CategoryService _service;
@@ -35,6 +36,7 @@ public class CategoryServiceTests
         _service = new CategoryService(
             _categoryRepository,
             _expenseRepository,
+            _budgetRepository,
             _unitOfWork,
             _currentUserService,
             new CreateCategoryRequestValidator(),

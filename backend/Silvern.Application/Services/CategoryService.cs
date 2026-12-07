@@ -15,6 +15,7 @@ namespace Silvern.Application.Services;
 public class CategoryService(
     ICategoryRepository categoryRepository,
     IExpenseRepository expenseRepository,
+    IBudgetRepository budgetRepository,
     IUnitOfWork unitOfWork,
     ICurrentUserService currentUserService,
     IValidator<CreateCategoryRequest> createValidator,
@@ -93,7 +94,8 @@ public class CategoryService(
         var userId = currentUserService.UserId;
         var category = await FindOwnedAsync(userId, id, cancellationToken);
 
-        if (await expenseRepository.ExistsByCategoryAsync(userId, category.Id, cancellationToken))
+        if (await expenseRepository.ExistsByCategoryAsync(userId, category.Id, cancellationToken)
+            || await budgetRepository.ExistsByCategoryAsync(userId, category.Id, cancellationToken))
         {
             throw new ConflictException(HasRelatedRecordsMessage);
         }
