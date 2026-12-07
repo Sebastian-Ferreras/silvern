@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Silvern.Application.DTOs.Common;
 using Silvern.Application.DTOs.Request.Budgets;
 using Silvern.Application.DTOs.Response.Budgets;
 using Silvern.Application.Interfaces.Services;
@@ -11,6 +12,17 @@ namespace Silvern.Api.Controllers;
 [Route("api/budgets")]
 public sealed class BudgetsController(IBudgetService budgetService) : ControllerBase
 {
+    [HttpGet]
+    [ProducesResponseType<PagedResponse<BudgetResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetPaged([FromQuery] BudgetFilterRequest filter, CancellationToken cancellationToken)
+    {
+        var budgets = await budgetService.GetPagedAsync(filter, cancellationToken);
+
+        return Ok(budgets);
+    }
+
     [HttpGet("{id:int}")]
     [ProducesResponseType<BudgetResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
