@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Shouldly;
+using Silvern.Application.DTOs.Common;
 using Silvern.Application.DTOs.Response.Budgets;
 using Silvern.IntegrationTests.Support;
 
@@ -11,6 +12,8 @@ public class BudgetsEndpointsTests
     private const string InvalidCategoryMessage = "La categoría no es válida";
     private const string DuplicateMessage = "Ya existe un presupuesto para esa categoría en ese mes";
     private const decimal SmallestLimit = 0.01m;
+    private const int MonthsPerYear = 12;
+    private const int FirstYear = 2020;
 
     [Trait("Case", "CP-PRE-01")]
     [Fact]
@@ -217,5 +220,118 @@ public class BudgetsEndpointsTests
         var response = await client.GetAsync(BudgetTestHelper.BudgetUrl(1), TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Trait("Case", "CP-PRE-04")]
+    [Fact]
+    public async Task GetPaged_YearAndMonth_ReturnsOnlyThatMonthWithCategoryName()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var food = await client.CreateCategoryAsync(token, "Comida");
+        var transport = await client.CreateCategoryAsync(token, "Transporte");
+        var foodBudget = await client.CreateBudgetAsync(token, food.Id);
+        var transportBudget = await client.CreateBudgetAsync(token, transport.Id);
+        await client.CreateBudgetAsync(token, food.Id, month: BudgetTestHelper.DemoMonth - 1);
+        await client.CreateBudgetAsync(token, food.Id, year: BudgetTestHelper.DemoYear - 1);
+
+        var page = await client.GetBudgetsPageAsync(token, $"?year={BudgetTestHelper.DemoYear}&month={BudgetTestHelper.DemoMonth}");
+
+        page.Items.Select(budget => budget.Id).ShouldBe([foodBudget.Id, transportBudget.Id]);
+        page.Items.Select(budget => budget.CategoryName).ShouldBe([food.Name, transport.Name]);
+        page.TotalCount.ShouldBe(2);
+    }
+
+    [Trait("Case", "CP-PRE-04")]
+    [Fact]
+    public async Task GetPaged_OnlyYear_ReturnsEveryMonthOfThatYearNewestFirst()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var category = await client.CreateCategoryAsync(token);
+        var december = await client.CreateBudgetAsync(token, category.Id);
+        var november = await client.CreateBudgetAsync(token, category.Id, month: BudgetTestHelper.DemoMonth - 1);
+        await client.CreateBudgetAsync(token, category.Id, year: BudgetTestHelper.DemoYear - 1);
+
+        var page = await client.GetBudgetsPageAsync(token, $"?year={BudgetTestHelper.DemoYear}");
+
+        page.Items.Select(budget => budget.Id).ShouldBe([december.Id, november.Id]);
+        page.TotalCount.ShouldBe(2);
+    }
+
+    [Trait("Case", "CP-PRE-04")]
+    [Fact]
+    public async Task GetPaged_WithoutQuery_ReturnsFirstPageWithDefaultsAndTotals()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var category = await client.CreateCategoryAsync(token);
+        const int budgetCount = 21;
+        for (var index = 0; index < budgetCount; index++)
+        {
+            await client.CreateBudgetAsync(token, category.Id, FirstYear + index / MonthsPerYear, index % MonthsPerYear + 1);
+        }
+
+        var page = await client.GetBudgetsPageAsync(token);
+
+        page.Page.ShouldBe(PaginationParams.DefaultPage);
+        page.PageSize.ShouldBe(PaginationParams.DefaultPageSize);
+        page.Items.Count.ShouldBe(PaginationParams.DefaultPageSize);
+        page.TotalCount.ShouldBe(budgetCount);
+        page.TotalPages.ShouldBe(2);
+    }
+
+    [Trait("Case", "CP-PRE-04")]
+    [Theory]
+    [InlineData("month=0", "Month")]
+    [InlineData("month=13", "Month")]
+    [InlineData("year=1999", "Year")]
+    [InlineData("pageSize=101", "PageSize")]
+    [InlineData("pageSize=0", "PageSize")]
+    [InlineData("page=0", "Page")]
+    public async Task GetPaged_InvalidQuery_ReturnsBadRequestWithErrors(string query, string expectedField)
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+
+        var response = await client.GetWithTokenAsync($"{BudgetTestHelper.BudgetsUrl}?{query}", token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.ReadJsonAsync()).GetProperty("errors").TryGetProperty(expectedField, out _).ShouldBeTrue();
+    }
+
+    [Trait("Case", "CP-PRE-06")]
+    [Fact]
+    public async Task GetPaged_WithoutToken_ReturnsUnauthorized()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync(BudgetTestHelper.BudgetsUrl, TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Trait("Case", "CP-PRE-06")]
+    [Fact]
+    public async Task GetPaged_TwoUsers_ReturnsOnlyOwnBudgets()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var otherToken = await client.RegisterAndGetTokenAsync(AuthTestHelper.OtherDemoEmail, AuthTestHelper.OtherDemoName);
+        var category = await client.CreateCategoryAsync(token);
+        var otherCategory = await client.CreateCategoryAsync(otherToken);
+        var own = await client.CreateBudgetAsync(token, category.Id);
+        await client.CreateBudgetAsync(otherToken, otherCategory.Id);
+
+        var page = await client.GetBudgetsPageAsync(token);
+
+        page.Items.Select(budget => budget.Id).ShouldBe([own.Id]);
+        page.TotalCount.ShouldBe(1);
     }
 }
