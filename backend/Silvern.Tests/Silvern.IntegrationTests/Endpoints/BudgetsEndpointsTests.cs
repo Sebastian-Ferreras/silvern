@@ -12,6 +12,7 @@ public class BudgetsEndpointsTests
     private const string InvalidCategoryMessage = "La categoría no es válida";
     private const string DuplicateMessage = "Ya existe un presupuesto para esa categoría en ese mes";
     private const decimal SmallestLimit = 0.01m;
+    private const decimal UpdatedLimit = 200m;
     private const int MonthsPerYear = 12;
     private const int FirstYear = 2020;
 
@@ -333,5 +334,218 @@ public class BudgetsEndpointsTests
 
         page.Items.Select(budget => budget.Id).ShouldBe([own.Id]);
         page.TotalCount.ShouldBe(1);
+    }
+
+    [Trait("Case", "CP-PRE-05")]
+    [Fact]
+    public async Task Update_OwnBudget_ReturnsOkWithNewLimit()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var category = await client.CreateCategoryAsync(token);
+        var created = await client.CreateBudgetAsync(token, category.Id);
+
+        var response = await client.SendWithTokenAsync(
+            HttpMethod.Put, BudgetTestHelper.BudgetUrl(created.Id), token, BudgetTestHelper.BudgetBody(category.Id, limitAmount: UpdatedLimit));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var body = await response.ReadJsonAsync();
+        body.GetProperty("id").GetInt32().ShouldBe(created.Id);
+        body.GetProperty("limitAmount").GetRawText().ShouldBe("200.00");
+        body.GetProperty("categoryName").GetString().ShouldBe(category.Name);
+    }
+
+    [Trait("Case", "CP-PRE-05")]
+    [Fact]
+    public async Task Update_ChangingCategoryYearAndMonth_ReturnsOkWithNewValues()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var category = await client.CreateCategoryAsync(token);
+        var otherCategory = await client.CreateCategoryAsync(token, "Transporte");
+        var created = await client.CreateBudgetAsync(token, category.Id);
+
+        var response = await client.SendWithTokenAsync(
+            HttpMethod.Put,
+            BudgetTestHelper.BudgetUrl(created.Id),
+            token,
+            BudgetTestHelper.BudgetBody(otherCategory.Id, BudgetTestHelper.DemoYear + 1, BudgetTestHelper.DemoMonth - 1));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var body = await response.ReadJsonAsync();
+        body.GetProperty("categoryId").GetInt32().ShouldBe(otherCategory.Id);
+        body.GetProperty("categoryName").GetString().ShouldBe(otherCategory.Name);
+        body.GetProperty("year").GetInt32().ShouldBe(BudgetTestHelper.DemoYear + 1);
+        body.GetProperty("month").GetInt32().ShouldBe(BudgetTestHelper.DemoMonth - 1);
+    }
+
+    [Trait("Case", "CP-PRE-05")]
+    [Fact]
+    public async Task Update_KeepingOwnCombination_ReturnsOk()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var category = await client.CreateCategoryAsync(token);
+        var created = await client.CreateBudgetAsync(token, category.Id);
+
+        var response = await client.SendWithTokenAsync(
+            HttpMethod.Put, BudgetTestHelper.BudgetUrl(created.Id), token, BudgetTestHelper.BudgetBody(category.Id));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Trait("Case", "CP-PRE-05")]
+    [Fact]
+    public async Task Update_TowardsUsedCombination_ReturnsConflictAndKeepsBudget()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var category = await client.CreateCategoryAsync(token);
+        await client.CreateBudgetAsync(token, category.Id);
+        var other = await client.CreateBudgetAsync(token, category.Id, month: BudgetTestHelper.DemoMonth - 1);
+
+        var response = await client.SendWithTokenAsync(
+            HttpMethod.Put, BudgetTestHelper.BudgetUrl(other.Id), token, BudgetTestHelper.BudgetBody(category.Id));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await response.ReadJsonAsync()).GetProperty("detail").GetString().ShouldBe(DuplicateMessage);
+        var stored = await client.GetWithTokenAsync(BudgetTestHelper.BudgetUrl(other.Id), token);
+        var budget = await stored.Content.ReadFromJsonAsync<BudgetResponse>(BudgetTestHelper.JsonOptions, TestContext.Current.CancellationToken);
+        budget.ShouldBe(other);
+    }
+
+    [Trait("Case", "CP-PRE-05")]
+    [Fact]
+    public async Task Update_InvalidRequest_ReturnsBadRequestAndKeepsBudget()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var category = await client.CreateCategoryAsync(token);
+        var created = await client.CreateBudgetAsync(token, category.Id);
+
+        var response = await client.SendWithTokenAsync(
+            HttpMethod.Put, BudgetTestHelper.BudgetUrl(created.Id), token, BudgetTestHelper.BudgetBody(category.Id, limitAmount: 0));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.ReadJsonAsync()).GetProperty("errors").TryGetProperty("LimitAmount", out _).ShouldBeTrue();
+        var stored = await client.GetWithTokenAsync(BudgetTestHelper.BudgetUrl(created.Id), token);
+        var budget = await stored.Content.ReadFromJsonAsync<BudgetResponse>(BudgetTestHelper.JsonOptions, TestContext.Current.CancellationToken);
+        budget.ShouldBe(created);
+    }
+
+    [Trait("Case", "CP-PRE-05")]
+    [Fact]
+    public async Task Update_UnknownId_ReturnsNotFound()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var category = await client.CreateCategoryAsync(token);
+
+        var response = await client.SendWithTokenAsync(
+            HttpMethod.Put, BudgetTestHelper.BudgetUrl(int.MaxValue), token, BudgetTestHelper.BudgetBody(category.Id));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Trait("Case", "CP-PRE-06")]
+    [Fact]
+    public async Task Update_BudgetOfAnotherUser_ReturnsNotFoundAndKeepsBudget()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var otherToken = await client.RegisterAndGetTokenAsync(AuthTestHelper.OtherDemoEmail, AuthTestHelper.OtherDemoName);
+        var category = await client.CreateCategoryAsync(token);
+        var otherCategory = await client.CreateCategoryAsync(otherToken);
+        var created = await client.CreateBudgetAsync(token, category.Id);
+
+        var response = await client.SendWithTokenAsync(
+            HttpMethod.Put,
+            BudgetTestHelper.BudgetUrl(created.Id),
+            otherToken,
+            BudgetTestHelper.BudgetBody(otherCategory.Id, limitAmount: UpdatedLimit));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var stored = await client.GetWithTokenAsync(BudgetTestHelper.BudgetUrl(created.Id), token);
+        var budget = await stored.Content.ReadFromJsonAsync<BudgetResponse>(BudgetTestHelper.JsonOptions, TestContext.Current.CancellationToken);
+        budget.ShouldBe(created);
+    }
+
+    [Trait("Case", "CP-PRE-06")]
+    [Fact]
+    public async Task Update_WithoutToken_ReturnsUnauthorized()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.PutAsJsonAsync(BudgetTestHelper.BudgetUrl(1), BudgetTestHelper.BudgetBody(1), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Trait("Case", "CP-PRE-05")]
+    [Fact]
+    public async Task Delete_OwnBudget_ReturnsNoContentAndThenNotFound()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var category = await client.CreateCategoryAsync(token);
+        var created = await client.CreateBudgetAsync(token, category.Id);
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Delete, BudgetTestHelper.BudgetUrl(created.Id), token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var afterDelete = await client.GetWithTokenAsync(BudgetTestHelper.BudgetUrl(created.Id), token);
+        afterDelete.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Trait("Case", "CP-PRE-05")]
+    [Fact]
+    public async Task Delete_UnknownId_ReturnsNotFound()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Delete, BudgetTestHelper.BudgetUrl(int.MaxValue), token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Trait("Case", "CP-PRE-06")]
+    [Fact]
+    public async Task Delete_BudgetOfAnotherUser_ReturnsNotFoundAndKeepsBudget()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var otherToken = await client.RegisterAndGetTokenAsync(AuthTestHelper.OtherDemoEmail, AuthTestHelper.OtherDemoName);
+        var category = await client.CreateCategoryAsync(token);
+        var created = await client.CreateBudgetAsync(token, category.Id);
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Delete, BudgetTestHelper.BudgetUrl(created.Id), otherToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var stored = await client.GetWithTokenAsync(BudgetTestHelper.BudgetUrl(created.Id), token);
+        stored.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Trait("Case", "CP-PRE-06")]
+    [Fact]
+    public async Task Delete_WithoutToken_ReturnsUnauthorized()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.DeleteAsync(BudgetTestHelper.BudgetUrl(1), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 }
