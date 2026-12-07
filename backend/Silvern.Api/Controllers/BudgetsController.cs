@@ -45,4 +45,28 @@ public sealed class BudgetsController(IBudgetService budgetService) : Controller
 
         return CreatedAtAction(nameof(GetById), new { id = budget.Id }, budget);
     }
+
+    [HttpPut("{id:int}")]
+    [ProducesResponseType<BudgetResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Update(int id, UpdateBudgetRequest request, CancellationToken cancellationToken)
+    {
+        var budget = await budgetService.UpdateAsync(id, request, cancellationToken);
+
+        return Ok(budget);
+    }
+
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        await budgetService.DeleteAsync(id, cancellationToken);
+
+        return NoContent();
+    }
 }
