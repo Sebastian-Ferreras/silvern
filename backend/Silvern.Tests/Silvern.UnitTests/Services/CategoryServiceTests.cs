@@ -281,4 +281,19 @@ public class CategoryServiceTests
         _categoryRepository.DidNotReceive().Remove(Arg.Any<Category>());
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
+
+    [Trait("Case", "CP-CAT-08")]
+    [Fact]
+    public async Task DeleteAsync_CategoryWithBudgets_ThrowsConflictException()
+    {
+        var category = new Category(DemoName, CurrentUserId);
+        _categoryRepository.GetByIdAsync(CurrentUserId, 3, Arg.Any<CancellationToken>()).Returns(category);
+        _budgetRepository.ExistsByCategoryAsync(CurrentUserId, category.Id, Arg.Any<CancellationToken>()).Returns(true);
+
+        var exception = await Should.ThrowAsync<ConflictException>(() => _service.DeleteAsync(3, Token));
+
+        exception.Message.ShouldBe(HasRelatedRecordsMessage);
+        _categoryRepository.DidNotReceive().Remove(Arg.Any<Category>());
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
 }
