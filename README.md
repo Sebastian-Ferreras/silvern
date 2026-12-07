@@ -114,7 +114,7 @@ Todas las rutas requieren token y solo ven las categorías del usuario autentica
 | `PUT` | `/api/categories/{id}` | Renombra una categoría (200) |
 | `DELETE` | `/api/categories/{id}` | Elimina una categoría (204) |
 
-El nombre es obligatorio y admite hasta 50 caracteres. Se recortan los espacios de los extremos y se colapsan los repetidos del interior. No puede repetirse por usuario sin importar mayúsculas ni espacios: responde 409. Dos usuarios sí pueden tener el mismo nombre. Una categoría con gastos no se puede eliminar: responde 409.
+El nombre es obligatorio y admite hasta 50 caracteres. Se recortan los espacios de los extremos y se colapsan los repetidos del interior. No puede repetirse por usuario sin importar mayúsculas ni espacios: responde 409. Dos usuarios sí pueden tener el mismo nombre. Una categoría con gastos o presupuestos no se puede eliminar: responde 409.
 
 ### Paginación
 
@@ -217,6 +217,47 @@ Además de `page` y `pageSize` (ver [Paginación](#paginación)), `GET /api/inco
 | `to` | Fecha final, incluida (`yyyy-MM-dd`) |
 
 Un `from` posterior a `to` responde 400; si son iguales se obtienen los ingresos de ese día. El orden es por fecha descendente y, a igual fecha, por `id` descendente. Por ejemplo: `/api/incomes?from=2026-11-01&to=2026-11-30&page=1&pageSize=10`.
+
+## Presupuestos
+
+Todas las rutas requieren token y solo ven los presupuestos del usuario autenticado. Un presupuesto ajeno responde 404, igual que uno inexistente.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/budgets` | Lista los presupuestos paginados y filtrados (200) |
+| `GET` | `/api/budgets/{id}` | Devuelve un presupuesto (200) |
+| `POST` | `/api/budgets` | Crea un presupuesto (201) |
+| `PUT` | `/api/budgets/{id}` | Edita todos los campos de un presupuesto (200) |
+| `DELETE` | `/api/budgets/{id}` | Elimina un presupuesto (204) |
+
+Ejemplo de cuerpo para `POST` y `PUT`:
+
+```json
+{
+  "categoryId": 1,
+  "year": 2026,
+  "month": 12,
+  "limitAmount": 300.5
+}
+```
+
+- `categoryId`: obligatorio y debe ser una categoría del usuario. Una inexistente o ajena responde 400 sin distinguir cuál es.
+- `year`: obligatorio, de 2000 a 2100.
+- `month`: obligatorio, de 1 a 12.
+- `limitAmount`: obligatorio, mayor que 0 y con hasta 2 decimales. Más decimales responde 400, no se redondea. La respuesta siempre lo devuelve con 2 decimales (`300.50`).
+
+Solo puede haber un presupuesto por categoría, año y mes: repetir la combinación responde 409, tanto al crear como al editar. Al editar se puede cambiar cualquiera de los cuatro campos. La respuesta incluye además `id` y `categoryName`.
+
+### Filtros del listado de presupuestos
+
+Además de `page` y `pageSize` (ver [Paginación](#paginación)), `GET /api/budgets` acepta filtros opcionales e independientes:
+
+| Parámetro | Descripción |
+|---|---|
+| `year` | Solo los presupuestos de ese año |
+| `month` | Solo los presupuestos de ese mes (1 a 12) |
+
+Un `year` o `month` fuera de rango responde 400. El orden es por año descendente, mes descendente, nombre de categoría e `id`. Por ejemplo: `/api/budgets?year=2026&month=12&page=1&pageSize=10`.
 
 ## Estructura
 

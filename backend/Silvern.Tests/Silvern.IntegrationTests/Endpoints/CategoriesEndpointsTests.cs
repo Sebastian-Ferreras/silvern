@@ -419,6 +419,27 @@ public class CategoriesEndpointsTests
         expenseResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
+    [Trait("Case", "CP-CAT-08")]
+    [Fact]
+    public async Task Delete_CategoryWithBudgets_ReturnsConflictAndKeepsCategoryAndBudget()
+    {
+        await using var factory = new SilvernApiFactory();
+        using var client = factory.CreateClient();
+        var token = await client.RegisterAndGetTokenAsync();
+        var category = await client.CreateCategoryAsync(token);
+        var budget = await client.CreateBudgetAsync(token, category.Id);
+
+        var response = await client.SendWithTokenAsync(HttpMethod.Delete, CategoryTestHelper.CategoryUrl(category.Id), token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        var problem = await response.ReadJsonAsync();
+        problem.GetProperty("detail").GetString().ShouldBe(HasRelatedRecordsMessage);
+        var categoryResponse = await client.GetWithTokenAsync(CategoryTestHelper.CategoryUrl(category.Id), token);
+        categoryResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var budgetResponse = await client.GetWithTokenAsync(BudgetTestHelper.BudgetUrl(budget.Id), token);
+        budgetResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
     [Trait("Case", "CP-CAT-06")]
     [Fact]
     public async Task Delete_UnknownId_ReturnsNotFound()
