@@ -7,7 +7,7 @@ public class Budget : BaseEntity, IUserOwnedEntity
 {
     private const int MinMonth = 1;
     private const int MaxMonth = 12;
-    private const string MonthInvalidMessage = "El mes debe estar entre 1 y 12";
+    private const string MonthInvalidMessage = "El mes no es válido";
     private const string LimitPositiveMessage = "El límite debe ser mayor que cero";
     private const string CategoryInvalidMessage = "La categoría no es válida";
 
