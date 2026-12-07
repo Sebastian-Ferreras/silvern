@@ -1,0 +1,36 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Silvern.Application.DTOs.Request.Budgets;
+using Silvern.Application.DTOs.Response.Budgets;
+using Silvern.Application.Interfaces.Services;
+
+namespace Silvern.Api.Controllers;
+
+[ApiController]
+[Authorize]
+[Route("api/budgets")]
+public sealed class BudgetsController(IBudgetService budgetService) : ControllerBase
+{
+    [HttpGet("{id:int}")]
+    [ProducesResponseType<BudgetResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
+    {
+        var budget = await budgetService.GetByIdAsync(id, cancellationToken);
+
+        return Ok(budget);
+    }
+
+    [HttpPost]
+    [ProducesResponseType<BudgetResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Create(CreateBudgetRequest request, CancellationToken cancellationToken)
+    {
+        var budget = await budgetService.CreateAsync(request, cancellationToken);
+
+        return CreatedAtAction(nameof(GetById), new { id = budget.Id }, budget);
+    }
+}
