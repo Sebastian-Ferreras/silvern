@@ -1,30 +1,29 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Clock, Eye, EyeOff, Loader2, WifiOff, type LucideIcon } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api/client";
 import { fieldError, isNetworkError, readApiFailure } from "@/lib/api/problem";
 import { useSession } from "@/lib/auth/session-provider";
-import { cn } from "@/lib/utils";
-
+import { AUTH_INPUT_CLASS, FieldError, PasswordInput } from "./auth-field";
+import {
+  errorNotice,
+  FormNoticeAlert,
+  OFFLINE_NOTICE,
+  RATE_LIMITED_NOTICE,
+  UNEXPECTED_NOTICE,
+  type FormNotice,
+} from "./form-notice";
 import { loginSchema, type LoginValues } from "./schemas";
-
-type FormNotice = {
-  tone: "error" | "warning";
-  icon: LucideIcon;
-  title: string;
-  description?: string;
-};
 
 const INVALID_CREDENTIALS_NOTICE: FormNotice = {
   tone: "error",
@@ -33,40 +32,24 @@ const INVALID_CREDENTIALS_NOTICE: FormNotice = {
   description: "Revisa los datos e inténtalo de nuevo.",
 };
 
-const OFFLINE_NOTICE: FormNotice = {
-  tone: "error",
-  icon: WifiOff,
-  title: "No pudimos conectar con el servidor",
-  description: "Revisa tu conexión e inténtalo de nuevo.",
+const ACCOUNT_CREATED_NOTICE: FormNotice = {
+  tone: "success",
+  icon: CheckCircle2,
+  title: "Cuenta creada",
+  description: "Inicia sesión con tu correo y tu contraseña.",
 };
-
-const RATE_LIMITED_NOTICE: FormNotice = {
-  tone: "warning",
-  icon: Clock,
-  title: "Demasiados intentos",
-  description: "Superaste el número de intentos permitidos. Inténtalo de nuevo más tarde.",
-};
-
-const UNEXPECTED_NOTICE: FormNotice = {
-  tone: "error",
-  icon: AlertCircle,
-  title: "Ocurrió un error inesperado",
-};
-
-function errorNotice(title: string): FormNotice {
-  return { tone: "error", icon: AlertCircle, title };
-}
-
-const INPUT_CLASS =
-  "h-[38px] rounded-md bg-card px-3 text-sm focus-visible:ring-ring/25 aria-invalid:ring-destructive/15 dark:bg-card";
 
 const HOME_PATH = "/";
 
+const REGISTERED_FLAG = "1";
+
 export function LoginForm() {
   const router = useRouter();
+  const accountCreated = useSearchParams().get("registered") === REGISTERED_FLAG;
   const { setSession } = useSession();
-  const [notice, setNotice] = useState<FormNotice | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
+  const [notice, setNotice] = useState<FormNotice | null>(
+    accountCreated ? ACCOUNT_CREATED_NOTICE : null,
+  );
 
   const {
     register,
@@ -121,8 +104,6 @@ export function LoginForm() {
     }
   }
 
-  const isWarning = notice?.tone === "warning";
-
   return (
     <div className="grid gap-6 rounded-xl border bg-card px-5 pt-7 pb-6 shadow-lg sm:px-9 sm:pt-9 sm:pb-8">
       <div className="grid gap-[18px]">
@@ -145,24 +126,7 @@ export function LoginForm() {
         <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.03em]">Inicia sesión</h1>
       </div>
 
-      {notice && (
-        <Alert
-          className={cn(
-            "gap-x-3 rounded-md px-3.5 py-2.5",
-            isWarning
-              ? "border-warning/30 bg-warning-soft text-warning"
-              : "border-destructive/30 bg-destructive-soft text-destructive",
-          )}
-        >
-          <notice.icon className="mt-px size-[18px]" />
-          <AlertTitle className="text-[13.5px] font-semibold">{notice.title}</AlertTitle>
-          {notice.description && (
-            <AlertDescription className="text-[13px] leading-[1.4] text-muted-foreground">
-              {notice.description}
-            </AlertDescription>
-          )}
-        </Alert>
-      )}
+      {notice && <FormNoticeAlert notice={notice} />}
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-2">
         <div className="grid grid-rows-[auto_auto_18px] gap-1.5">
@@ -174,7 +138,7 @@ export function LoginForm() {
             type="email"
             autoComplete="email"
             placeholder="ejemplo@correo.com"
-            className={INPUT_CLASS}
+            className={AUTH_INPUT_CLASS}
             aria-invalid={errors.email ? true : undefined}
             aria-describedby={errors.email ? "email-error" : undefined}
             {...register("email")}
@@ -186,26 +150,14 @@ export function LoginForm() {
           <Label htmlFor="password" className="text-[13px] font-medium">
             Contraseña
           </Label>
-          <div className="relative">
-            <Input
-              id="password"
-              type={showPassword ? "text" : "password"}
-              autoComplete="current-password"
-              placeholder="Tu contraseña"
-              className={cn(INPUT_CLASS, "pr-10")}
-              aria-invalid={errors.password ? true : undefined}
-              aria-describedby={errors.password ? "password-error" : undefined}
-              {...register("password")}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((visible) => !visible)}
-              aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-              className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground hover:text-foreground"
-            >
-              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </button>
-          </div>
+          <PasswordInput
+            id="password"
+            autoComplete="current-password"
+            placeholder="Tu contraseña"
+            aria-invalid={errors.password ? true : undefined}
+            aria-describedby={errors.password ? "password-error" : undefined}
+            {...register("password")}
+          />
           <FieldError id="password-error" message={errors.password?.message} />
         </div>
 
@@ -235,15 +187,5 @@ export function LoginForm() {
         </Link>
       </p>
     </div>
-  );
-}
-
-function FieldError({ id, message }: { id: string; message?: string }) {
-  if (!message) return null;
-  return (
-    <p id={id} className="flex items-start gap-1.5 text-[12.5px] text-destructive">
-      <AlertCircle aria-hidden className="mt-px size-3.5 shrink-0" />
-      {message}
-    </p>
   );
 }
