@@ -51,7 +51,9 @@ public class DemoDataSeeder
         for (var offset = 0; offset < MonthsToSeed; offset++)
         {
             var month = new DateOnly(today.Year, today.Month, 1).AddMonths(-offset);
-            AddMonth(user.Id, month, food, transport, housing, leisure, health);
+            // En el mes actual ninguna fecha pasa de hoy para no sembrar movimientos futuros
+            var lastDay = offset == 0 ? today.Day : DateTime.DaysInMonth(month.Year, month.Month);
+            AddMonth(user.Id, month, lastDay, food, transport, housing, leisure, health);
         }
 
         await _context.SaveChangesAsync(cancellationToken);
@@ -60,13 +62,14 @@ public class DemoDataSeeder
     private void AddMonth(
         int userId,
         DateOnly month,
+        int lastDay,
         Category food,
         Category transport,
         Category housing,
         Category leisure,
         Category health)
     {
-        DateOnly Day(int day) => new(month.Year, month.Month, day);
+        DateOnly Day(int day) => new(month.Year, month.Month, Math.Min(day, lastDay));
 
         _context.Incomes.AddRange(
             new Income(2500.00m, Day(SalaryDay), "Salario", "Pago mensual", userId),
