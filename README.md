@@ -259,6 +259,71 @@ Además de `page` y `pageSize` (ver [Paginación](#paginación)), `GET /api/budg
 
 Un `year` o `month` fuera de rango responde 400. El orden es por año descendente, mes descendente, nombre de categoría e `id`. Por ejemplo: `/api/budgets?year=2026&month=12&page=1&pageSize=10`.
 
+## Resumen
+
+Requiere token y solo calcula con los datos del usuario autenticado.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/summary/{year}/{month}` | Devuelve el resumen de un mes (200) |
+
+`year` va de 2000 a 2100 y `month` de 1 a 12; fuera de rango responde 400. Por ejemplo, `/api/summary/2026/11`:
+
+```json
+{
+  "year": 2026,
+  "month": 11,
+  "totalExpenses": 90.25,
+  "totalIncomes": 300.00,
+  "balance": 209.75,
+  "categories": [
+    {
+      "categoryId": 1,
+      "categoryName": "Comida",
+      "spent": 60.25,
+      "budget": 50.00,
+      "usedPercentage": 120.50,
+      "isOverBudget": true
+    },
+    {
+      "categoryId": 2,
+      "categoryName": "Transporte",
+      "spent": 30.00,
+      "budget": null,
+      "usedPercentage": null,
+      "isOverBudget": false
+    },
+    {
+      "categoryId": 3,
+      "categoryName": "Ocio",
+      "spent": 0.00,
+      "budget": 80.00,
+      "usedPercentage": 0,
+      "isOverBudget": false
+    }
+  ],
+  "overBudgetCategories": [
+    {
+      "categoryId": 1,
+      "categoryName": "Comida",
+      "spent": 60.25,
+      "budget": 50.00,
+      "usedPercentage": 120.50,
+      "isOverBudget": true
+    }
+  ]
+}
+```
+
+Reglas de cálculo:
+
+- El mes incluye desde el día 1 hasta el último día, ambos inclusive. Los movimientos del último día del mes anterior y del primero del siguiente no cuentan.
+- `balance` es `totalIncomes` menos `totalExpenses` y puede ser negativo. Un mes sin movimientos devuelve todo en 0 y las listas vacías.
+- `categories` incluye las categorías con gastos en el mes y las que tienen presupuesto, aunque no hayan gastado (`spent` en 0). Se ordena por gasto descendente y luego por nombre.
+- Sin presupuesto del mes, `budget` y `usedPercentage` son `null`.
+- `usedPercentage` es `spent / budget × 100`, redondeado a 2 decimales (el .5 sube).
+- `isOverBudget` es verdadero solo si `spent` supera al presupuesto; gastar exactamente el presupuesto no es exceso. `overBudgetCategories` lista esas categorías con el mismo formato.
+
 ## Estructura
 
 ```text
