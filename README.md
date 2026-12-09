@@ -324,6 +324,18 @@ Reglas de cálculo:
 - `usedPercentage` es `spent / budget × 100`, redondeado a 2 decimales (el .5 sube).
 - `isOverBudget` es verdadero solo si `spent` supera al presupuesto; gastar exactamente el presupuesto no es exceso. `overBudgetCategories` lista esas categorías con el mismo formato.
 
+## Datos de demo
+
+En desarrollo la API siembra datos ficticios al arrancar para poder probar el resumen sin cargar nada a mano. La siembra está activa por `Seed:Enabled` en `backend/Silvern.Api/appsettings.Development.json`.
+
+- Usuario: `demo@silvern.test`
+- Contraseña: `Clave1234`
+- Contenido: 5 categorías, y gastos, ingresos y presupuestos de los dos últimos meses. En el mes actual Alimentación supera su presupuesto.
+
+Si el usuario demo ya existe no se vuelve a sembrar. Para empezar de cero, borra `silvern.db` y arranca de nuevo.
+
+Para desactivar la siembra, pon `Seed:Enabled` en `false` en ese archivo o define la variable de entorno `Seed__Enabled=false`. Fuera de Development no hay siembra, porque `appsettings.json` no define `Seed:Enabled`.
+
 ## Estructura
 
 ```text
