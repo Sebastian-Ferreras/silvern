@@ -17,6 +17,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           alt=""
           width={520}
           height={520}
+          priority
           className="pointer-events-none absolute -right-40 -bottom-40 w-[520px] opacity-[0.07]"
         />
         <div>
