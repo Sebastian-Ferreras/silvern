@@ -70,6 +70,23 @@ public class DemoDataSeederTests
             expenses.Where(expense => expense.CategoryId == budget.CategoryId).Sum(expense => expense.Amount) > budget.LimitAmount);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(8)]
+    public async Task SeedAsync_EarlyInMonth_DoesNotCreateFutureMovements(int day)
+    {
+        await using var factory = new SilvernApiFactory();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var today = new DateOnly(2026, 12, day);
+
+        await CreateSeeder(scope, new DateTimeOffset(2026, 12, day, 12, 0, 0, TimeSpan.Zero))
+            .SeedAsync(TestContext.Current.CancellationToken);
+
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        (await context.Expenses.AnyAsync(expense => expense.Date > today, TestContext.Current.CancellationToken)).ShouldBeFalse();
+        (await context.Incomes.AnyAsync(income => income.Date > today, TestContext.Current.CancellationToken)).ShouldBeFalse();
+    }
+
     [Fact]
     public async Task SeedAsync_SecondRun_DoesNotDuplicateData()
     {
@@ -112,10 +129,15 @@ public class DemoDataSeederTests
 
     private static DemoDataSeeder CreateSeeder(AsyncServiceScope scope)
     {
+        return CreateSeeder(scope, FixedNow);
+    }
+
+    private static DemoDataSeeder CreateSeeder(AsyncServiceScope scope, DateTimeOffset now)
+    {
         return new DemoDataSeeder(
             scope.ServiceProvider.GetRequiredService<AppDbContext>(),
             scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
-            new FixedTimeProvider(FixedNow));
+            new FixedTimeProvider(now));
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
