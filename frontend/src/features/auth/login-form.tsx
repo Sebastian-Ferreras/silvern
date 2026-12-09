@@ -117,7 +117,7 @@ export function LoginForm() {
         break;
       }
       default:
-        setNotice(failure.kind === "network" ? OFFLINE_NOTICE : errorNotice(failure.message));
+        setNotice(errorNotice(failure.message));
     }
   }
 

@@ -2,7 +2,6 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
   useMemo,
   useSyncExternalStore,
@@ -36,9 +35,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // En el servidor y en la hidratacion no hay localStorage, asi que la sesion aun no se conoce
   const isReady = useSyncExternalStore(subscribeToReady, () => true, () => false);
   const session = useMemo(() => parseSession(raw), [raw]);
-  const setSession = useCallback((next: Session) => saveSession(next), []);
 
-  const value = useMemo(() => ({ session, isReady, setSession }), [session, isReady, setSession]);
+  const value = useMemo(() => ({ session, isReady, setSession: saveSession }), [session, isReady]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

@@ -5,7 +5,6 @@ type ProblemDetails = components["schemas"]["ProblemDetails"];
 export type FieldErrors = Record<string, string>;
 
 export type ApiFailure =
-  | { kind: "network" }
   | { kind: "unauthorized"; message: string }
   | { kind: "rate-limited"; message: string }
   | { kind: "validation"; message: string; fieldErrors: FieldErrors }
