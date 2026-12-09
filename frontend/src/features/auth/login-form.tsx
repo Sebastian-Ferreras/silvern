@@ -12,10 +12,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
 import { apiClient } from "@/lib/api/client";
 import { fieldError, isNetworkError, readApiFailure } from "@/lib/api/problem";
 import { useSession } from "@/lib/auth/session-provider";
+import { cn } from "@/lib/utils";
 
 import { loginSchema, type LoginValues } from "./schemas";
 
@@ -52,6 +52,10 @@ const UNEXPECTED_NOTICE: FormNotice = {
   icon: AlertCircle,
   title: "Ocurrió un error inesperado",
 };
+
+function errorNotice(title: string): FormNotice {
+  return { tone: "error", icon: AlertCircle, title };
+}
 
 const INPUT_CLASS =
   "h-[38px] rounded-md bg-card px-3 text-sm focus-visible:ring-ring/25 aria-invalid:ring-destructive/15 dark:bg-card";
@@ -109,11 +113,11 @@ export function LoginForm() {
         const passwordMessage = fieldError(failure.fieldErrors, "password");
         if (emailMessage) setError("email", { message: emailMessage });
         if (passwordMessage) setError("password", { message: passwordMessage });
-        if (!emailMessage && !passwordMessage) setNotice({ tone: "error", icon: AlertCircle, title: failure.message });
+        if (!emailMessage && !passwordMessage) setNotice(errorNotice(failure.message));
         break;
       }
       default:
-        setNotice({ tone: "error", icon: AlertCircle, title: failure.kind === "network" ? OFFLINE_NOTICE.title : failure.message });
+        setNotice(failure.kind === "network" ? OFFLINE_NOTICE : errorNotice(failure.message));
     }
   }
 
