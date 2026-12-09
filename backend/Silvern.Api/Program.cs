@@ -29,6 +29,7 @@ builder.Services.AddSwaggerDocumentation();
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseApiStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
