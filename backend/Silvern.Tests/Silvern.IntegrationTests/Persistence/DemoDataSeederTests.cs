@@ -16,6 +16,8 @@ public class DemoDataSeederTests
     private const int CategoriesPerUser = 5;
 
     private static readonly DateTimeOffset FixedNow = new(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
+    private static readonly TimeZoneInfo UtcMinusFour =
+        TimeZoneInfo.CreateCustomTimeZone("UTC-04", TimeSpan.FromHours(-4), "UTC-04", "UTC-04");
 
     [Fact]
     public async Task SeedAsync_EmptyDatabase_CreatesDemoUserWithLoginablePassword()
@@ -88,6 +90,22 @@ public class DemoDataSeederTests
     }
 
     [Fact]
+    public async Task SeedAsync_LocalDayBehindUtc_UsesLocalDate()
+    {
+        await using var factory = new SilvernApiFactory();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var localToday = new DateOnly(2026, 12, 8);
+
+        await CreateSeeder(scope, new DateTimeOffset(2026, 12, 9, 2, 30, 0, TimeSpan.Zero), UtcMinusFour)
+            .SeedAsync(TestContext.Current.CancellationToken);
+
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        (await context.Expenses.AnyAsync(expense => expense.Date > localToday, TestContext.Current.CancellationToken)).ShouldBeFalse();
+        (await context.Incomes.AnyAsync(income => income.Date > localToday, TestContext.Current.CancellationToken)).ShouldBeFalse();
+        (await context.Expenses.AnyAsync(expense => expense.Date == localToday, TestContext.Current.CancellationToken)).ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task SeedAsync_SecondRun_DoesNotDuplicateData()
     {
         await using var factory = new SilvernApiFactory();
@@ -132,16 +150,19 @@ public class DemoDataSeederTests
         return CreateSeeder(scope, FixedNow);
     }
 
-    private static DemoDataSeeder CreateSeeder(AsyncServiceScope scope, DateTimeOffset now)
+    private static DemoDataSeeder CreateSeeder(AsyncServiceScope scope, DateTimeOffset now, TimeZoneInfo? localTimeZone = null)
     {
         return new DemoDataSeeder(
             scope.ServiceProvider.GetRequiredService<AppDbContext>(),
             scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
-            new FixedTimeProvider(now));
+            new FixedTimeProvider(now, localTimeZone ?? TimeZoneInfo.Utc));
     }
 
-    private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+    // Zona fija para que el dia local no dependa de la maquina que corre las pruebas
+    private sealed class FixedTimeProvider(DateTimeOffset now, TimeZoneInfo localTimeZone) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
+
+        public override TimeZoneInfo LocalTimeZone => localTimeZone;
     }
 }
