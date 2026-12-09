@@ -234,6 +234,46 @@ public class BudgetRepositoryTests
         (await seed.Repository.ExistsByCategoryAsync(otherUser.Id, food.Id, cancellationToken)).ShouldBeFalse();
     }
 
+    [Trait("Case", "CP-RES-03")]
+    [Fact]
+    public async Task GetByMonthAsync_YearAndMonth_ReturnsOnlyThatMonthWithCategory()
+    {
+        await using var factory = new SilvernApiFactory();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var seed = CreateSeed(scope);
+        var user = await AddUserAsync(seed, AuthTestHelper.DemoEmail, AuthTestHelper.DemoName);
+        var food = await AddCategoryAsync(seed, user, FoodName);
+        await AddBudgetAsync(seed, user, food, CurrentYear, December);
+        await AddBudgetAsync(seed, user, food, CurrentYear, November);
+        await AddBudgetAsync(seed, user, food, PreviousYear, December);
+
+        var items = await seed.Repository.GetByMonthAsync(user.Id, CurrentYear, December, TestContext.Current.CancellationToken);
+
+        var budget = items.ShouldHaveSingleItem();
+        budget.Year.ShouldBe(CurrentYear);
+        budget.Month.ShouldBe(December);
+        budget.Category.Name.ShouldBe(FoodName);
+    }
+
+    [Trait("Case", "CP-RES-03")]
+    [Fact]
+    public async Task GetByMonthAsync_BudgetsOfOtherUser_AreNotReturned()
+    {
+        await using var factory = new SilvernApiFactory();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var seed = CreateSeed(scope);
+        var user = await AddUserAsync(seed, AuthTestHelper.DemoEmail, AuthTestHelper.DemoName);
+        var otherUser = await AddUserAsync(seed, AuthTestHelper.OtherDemoEmail, AuthTestHelper.OtherDemoName);
+        var food = await AddCategoryAsync(seed, user, FoodName);
+        var otherFood = await AddCategoryAsync(seed, otherUser, FoodName);
+        await AddBudgetAsync(seed, user, food, CurrentYear, December);
+        await AddBudgetAsync(seed, otherUser, otherFood, CurrentYear, December);
+
+        var items = await seed.Repository.GetByMonthAsync(user.Id, CurrentYear, December, TestContext.Current.CancellationToken);
+
+        items.ShouldHaveSingleItem().UserId.ShouldBe(user.Id);
+    }
+
     private static SeedContext CreateSeed(AsyncServiceScope scope)
     {
         var provider = scope.ServiceProvider;

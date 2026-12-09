@@ -18,6 +18,9 @@ public class ExpenseRepositoryTests
     private static readonly DateOnly FirstDay = new(2026, 12, 1);
     private static readonly DateOnly SecondDay = new(2026, 12, 2);
     private static readonly DateOnly ThirdDay = new(2026, 12, 3);
+    private static readonly DateOnly PreviousMonthLastDay = new(2026, 11, 30);
+    private static readonly DateOnly MonthLastDay = new(2026, 12, 31);
+    private static readonly DateOnly NextMonthFirstDay = new(2027, 1, 1);
 
     [Trait("Case", "CP-GAS-06")]
     [Fact]
@@ -156,6 +159,43 @@ public class ExpenseRepositoryTests
 
         ownerExists.ShouldBeTrue();
         otherExists.ShouldBeFalse();
+    }
+
+    [Trait("Case", "CP-RES-03")]
+    [Fact]
+    public async Task GetByPeriodAsync_MonthBoundaries_IncludesFirstAndLastDayOnly()
+    {
+        await using var factory = new SilvernApiFactory();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var seed = CreateSeed(scope);
+        var user = await AddUserAsync(seed, AuthTestHelper.DemoEmail, AuthTestHelper.DemoName);
+        var category = await AddCategoryAsync(seed, user, FoodName);
+        await AddExpensesAsync(seed, user, category, PaymentMethod.Cash, PreviousMonthLastDay, FirstDay, MonthLastDay, NextMonthFirstDay);
+
+        var items = await seed.Repository.GetByPeriodAsync(user.Id, FirstDay, MonthLastDay, TestContext.Current.CancellationToken);
+
+        items.Select(expense => expense.Date).ShouldBe([FirstDay, MonthLastDay], ignoreOrder: true);
+    }
+
+    [Trait("Case", "CP-RES-03")]
+    [Fact]
+    public async Task GetByPeriodAsync_ExpensesOfOtherUser_AreNotReturned()
+    {
+        await using var factory = new SilvernApiFactory();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var seed = CreateSeed(scope);
+        var user = await AddUserAsync(seed, AuthTestHelper.DemoEmail, AuthTestHelper.DemoName);
+        var otherUser = await AddUserAsync(seed, AuthTestHelper.OtherDemoEmail, AuthTestHelper.OtherDemoName);
+        var category = await AddCategoryAsync(seed, user, FoodName);
+        var otherCategory = await AddCategoryAsync(seed, otherUser, TransportName);
+        await AddExpensesAsync(seed, user, category, PaymentMethod.Cash, FirstDay);
+        await AddExpensesAsync(seed, otherUser, otherCategory, PaymentMethod.Cash, FirstDay);
+
+        var items = await seed.Repository.GetByPeriodAsync(user.Id, FirstDay, MonthLastDay, TestContext.Current.CancellationToken);
+
+        var expense = items.ShouldHaveSingleItem();
+        expense.UserId.ShouldBe(user.Id);
+        expense.Category.Name.ShouldBe(FoodName);
     }
 
     private static SeedContext CreateSeed(AsyncServiceScope scope)

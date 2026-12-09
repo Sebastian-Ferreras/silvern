@@ -16,6 +16,9 @@ public class IncomeRepositoryTests
     private static readonly DateOnly FirstDay = new(2026, 12, 1);
     private static readonly DateOnly SecondDay = new(2026, 12, 2);
     private static readonly DateOnly ThirdDay = new(2026, 12, 3);
+    private static readonly DateOnly PreviousMonthLastDay = new(2026, 11, 30);
+    private static readonly DateOnly MonthLastDay = new(2026, 12, 31);
+    private static readonly DateOnly NextMonthFirstDay = new(2027, 1, 1);
 
     [Trait("Case", "CP-ING-04")]
     [Fact]
@@ -100,6 +103,38 @@ public class IncomeRepositoryTests
         var found = await seed.Repository.GetByIdAsync(otherUser.Id, income.Id, TestContext.Current.CancellationToken);
 
         found.ShouldBeNull();
+    }
+
+    [Trait("Case", "CP-RES-03")]
+    [Fact]
+    public async Task GetByPeriodAsync_MonthBoundaries_IncludesFirstAndLastDayOnly()
+    {
+        await using var factory = new SilvernApiFactory();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var seed = CreateSeed(scope);
+        var user = await AddUserAsync(seed, AuthTestHelper.DemoEmail, AuthTestHelper.DemoName);
+        await AddIncomesAsync(seed, user, PreviousMonthLastDay, FirstDay, MonthLastDay, NextMonthFirstDay);
+
+        var items = await seed.Repository.GetByPeriodAsync(user.Id, FirstDay, MonthLastDay, TestContext.Current.CancellationToken);
+
+        items.Select(income => income.Date).ShouldBe([FirstDay, MonthLastDay], ignoreOrder: true);
+    }
+
+    [Trait("Case", "CP-RES-03")]
+    [Fact]
+    public async Task GetByPeriodAsync_IncomesOfOtherUser_AreNotReturned()
+    {
+        await using var factory = new SilvernApiFactory();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var seed = CreateSeed(scope);
+        var user = await AddUserAsync(seed, AuthTestHelper.DemoEmail, AuthTestHelper.DemoName);
+        var otherUser = await AddUserAsync(seed, AuthTestHelper.OtherDemoEmail, AuthTestHelper.OtherDemoName);
+        await AddIncomesAsync(seed, user, FirstDay);
+        await AddIncomesAsync(seed, otherUser, FirstDay);
+
+        var items = await seed.Repository.GetByPeriodAsync(user.Id, FirstDay, MonthLastDay, TestContext.Current.CancellationToken);
+
+        items.ShouldHaveSingleItem().UserId.ShouldBe(user.Id);
     }
 
     private static SeedContext CreateSeed(AsyncServiceScope scope)
