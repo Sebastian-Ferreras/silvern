@@ -12,9 +12,6 @@ public sealed class GlobalExceptionHandler(
     ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
     private const string ValidationErrorsKey = "errors";
-    private const string BadRequestTitle = "La solicitud no es válida";
-    private const string UnauthorizedTitle = "No autorizado";
-    private const string NotFoundTitle = "Recurso no encontrado";
     private const string ConflictTitle = "Conflicto con el estado actual";
     private const int ClientClosedRequestStatusCode = 499;
     private const string UnexpectedErrorTitle = "Ocurrió un error inesperado";
@@ -52,9 +49,9 @@ public sealed class GlobalExceptionHandler(
     {
         var problemDetails = exception switch
         {
-            ValidationException or BusinessRuleException => Create(StatusCodes.Status400BadRequest, BadRequestTitle, exception.Message),
-            UnauthorizedException => Create(StatusCodes.Status401Unauthorized, UnauthorizedTitle, exception.Message),
-            NotFoundException => Create(StatusCodes.Status404NotFound, NotFoundTitle, exception.Message),
+            ValidationException or BusinessRuleException => Create(StatusCodes.Status400BadRequest, ProblemTitles.BadRequest, exception.Message),
+            UnauthorizedException => Create(StatusCodes.Status401Unauthorized, ProblemTitles.Unauthorized, exception.Message),
+            NotFoundException => Create(StatusCodes.Status404NotFound, ProblemTitles.NotFound, exception.Message),
             ConflictException => Create(StatusCodes.Status409Conflict, ConflictTitle, exception.Message),
             // Sin detalle en el 500 para no filtrar mensajes internos al cliente
             _ => Create(StatusCodes.Status500InternalServerError, UnexpectedErrorTitle, null)

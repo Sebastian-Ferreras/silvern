@@ -324,6 +324,20 @@ Reglas de cálculo:
 - `usedPercentage` es `spent / budget × 100`, redondeado a 2 decimales (el .5 sube).
 - `isOverBudget` es verdadero solo si `spent` supera al presupuesto; gastar exactamente el presupuesto no es exceso. `overBudgetCategories` lista esas categorías con el mismo formato.
 
+## Errores
+
+Todos los errores responden `application/problem+json` (`ProblemDetails`) con `title` y `detail` en español.
+
+| Código | Cuándo | `title` |
+|---|---|---|
+| 400 | Campos inválidos, cuerpo mal formado o regla de negocio incumplida. Los campos inválidos vienen en `errors` | La solicitud no es válida |
+| 401 | Falta el token, es inválido o venció, o las credenciales son incorrectas | No autorizado |
+| 404 | El recurso no existe o es de otro usuario, la ruta no existe o no cumple su restricción (`/api/expenses/abc`) | Recurso no encontrado |
+| 405 | La ruta existe pero no admite el método usado; la cabecera `Allow` indica los admitidos | Método no permitido |
+| 409 | Conflicto con el estado actual, por ejemplo un correo ya registrado | Conflicto con el estado actual |
+| 429 | Se superó el límite de intentos de register o login | Demasiados intentos |
+| 500 | Error no controlado; no incluye `detail` | Ocurrió un error inesperado |
+
 ## Datos de demo
 
 En desarrollo la API siembra datos ficticios al arrancar para poder probar el resumen sin cargar nada a mano. La siembra está activa por `Seed:Enabled` en `backend/Silvern.Api/appsettings.Development.json`.
