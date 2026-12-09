@@ -5,4 +5,6 @@ public record MonthlySummaryResponse(
     int Month,
     decimal TotalExpenses,
     decimal TotalIncomes,
-    decimal Balance);
+    decimal Balance,
+    IReadOnlyList<CategorySummaryResponse> Categories,
+    IReadOnlyList<CategorySummaryResponse> OverBudgetCategories);

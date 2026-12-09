@@ -22,6 +22,7 @@ public class SummaryServiceTests
 
     private readonly IExpenseRepository _expenseRepository = Substitute.For<IExpenseRepository>();
     private readonly IIncomeRepository _incomeRepository = Substitute.For<IIncomeRepository>();
+    private readonly IBudgetRepository _budgetRepository = Substitute.For<IBudgetRepository>();
     private readonly ICurrentUserService _currentUserService = Substitute.For<ICurrentUserService>();
     private readonly SummaryService _service;
 
@@ -30,10 +31,14 @@ public class SummaryServiceTests
         _currentUserService.UserId.Returns(CurrentUserId);
 
         StubPeriod([], []);
+        _budgetRepository
+            .GetByMonthAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(new List<Budget>());
 
         _service = new SummaryService(
             _expenseRepository,
             _incomeRepository,
+            _budgetRepository,
             _currentUserService,
             new MonthlySummaryRequestValidator());
     }
