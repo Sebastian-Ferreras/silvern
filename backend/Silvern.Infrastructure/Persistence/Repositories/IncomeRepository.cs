@@ -43,6 +43,18 @@ public class IncomeRepository(AppDbContext context) : IIncomeRepository
         return (items, totalCount);
     }
 
+    public async Task<IReadOnlyList<Income>> GetByPeriodAsync(
+        int userId,
+        DateOnly from,
+        DateOnly to,
+        CancellationToken cancellationToken = default)
+    {
+        return await context.Incomes
+            .AsNoTracking()
+            .Where(income => income.UserId == userId && income.Date >= from && income.Date <= to)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task AddAsync(Income income, CancellationToken cancellationToken = default)
     {
         await context.Incomes.AddAsync(income, cancellationToken);

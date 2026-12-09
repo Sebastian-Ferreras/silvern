@@ -47,6 +47,19 @@ public class BudgetRepository(AppDbContext context) : IBudgetRepository
         return (items, totalCount);
     }
 
+    public async Task<IReadOnlyList<Budget>> GetByMonthAsync(
+        int userId,
+        int year,
+        int month,
+        CancellationToken cancellationToken = default)
+    {
+        return await context.Budgets
+            .AsNoTracking()
+            .Include(budget => budget.Category)
+            .Where(budget => budget.UserId == userId && budget.Year == year && budget.Month == month)
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<bool> ExistsAsync(
         int userId,
         int categoryId,
