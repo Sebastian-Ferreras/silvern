@@ -46,7 +46,8 @@ public class DemoDataSeeder
         _context.Categories.AddRange(food, transport, housing, leisure, health);
         await _context.SaveChangesAsync(cancellationToken);
 
-        var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        // Hora local para que el dia actual coincida con el del usuario y no con UTC
+        var today = DateOnly.FromDateTime(_timeProvider.GetLocalNow().DateTime);
 
         for (var offset = 0; offset < MonthsToSeed; offset++)
         {
