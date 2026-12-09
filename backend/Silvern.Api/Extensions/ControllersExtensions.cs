@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using System.Text.Json.Serialization;
+using Silvern.Api.ExceptionHandling;
 
 namespace Silvern.Api.Extensions;
 
 public static class ControllersExtensions
 {
-    private const string InvalidBodyTitle = "La solicitud no es válida";
     private const string InvalidBodyDetail = "Los parámetros o el cuerpo de la solicitud no tienen un formato válido";
 
     public static IServiceCollection AddApiControllers(this IServiceCollection services)
@@ -23,7 +23,7 @@ public static class ControllersExtensions
                     var problemDetails = problemDetailsFactory.CreateProblemDetails(
                         context.HttpContext,
                         StatusCodes.Status400BadRequest,
-                        InvalidBodyTitle,
+                        ProblemTitles.BadRequest,
                         detail: InvalidBodyDetail);
 
                     return new BadRequestObjectResult(problemDetails);
