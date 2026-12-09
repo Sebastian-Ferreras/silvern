@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 
 import type { APIRequestContext } from "@playwright/test";
 
-const API_URL = "http://localhost:5052";
+import { API_URL } from "../constants";
+
 const TEST_NAME = "Usuario Prueba";
 const TEST_PASSWORD = "Clave1234";
 

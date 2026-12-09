@@ -2,15 +2,11 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
-const API_PORT = 5052;
-const WEB_PORT = 3000;
+import { API_PORT, API_URL, WEB_URL } from "./constants";
+
 const START_TIMEOUT_MS = 180_000;
 const E2E_JWT_KEY = "e2e-only-jwt-key-with-at-least-32-characters";
 const E2E_PERMIT_LIMIT = "10000";
-
-// localhost y no 127.0.0.1: la API solo permite ese origen por CORS
-const WEB_URL = `http://localhost:${WEB_PORT}`;
-const API_URL = `http://localhost:${API_PORT}`;
 
 const dataDir = path.join(__dirname, ".data");
 mkdirSync(dataDir, { recursive: true });
