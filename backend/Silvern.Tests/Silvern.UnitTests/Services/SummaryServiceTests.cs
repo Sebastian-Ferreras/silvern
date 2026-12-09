@@ -60,6 +60,31 @@ public class SummaryServiceTests
         return new Expense(amount, DemoDate, null, PaymentMethod.Card, new Category("Comida", CurrentUserId), CurrentUserId);
     }
 
+    private static Category CreateCategory(int id, string name)
+    {
+        var category = new Category(name, CurrentUserId);
+        typeof(Category).GetProperty(nameof(Category.Id))!.SetValue(category, id);
+
+        return category;
+    }
+
+    private static Expense CreateExpense(decimal amount, Category category)
+    {
+        return new Expense(amount, DemoDate, null, PaymentMethod.Card, category, CurrentUserId);
+    }
+
+    private static Budget CreateBudget(decimal limit, Category category)
+    {
+        return new Budget(Year, Month, limit, category, CurrentUserId);
+    }
+
+    private void StubBudgets(params Budget[] budgets)
+    {
+        _budgetRepository
+            .GetByMonthAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(budgets.ToList());
+    }
+
     private static Income CreateIncome(decimal amount)
     {
         return new Income(amount, DemoDate, "Salario", null, CurrentUserId);
@@ -133,5 +158,120 @@ public class SummaryServiceTests
         var to = new DateOnly(year, month, lastDay);
         await _expenseRepository.Received(1).GetByPeriodAsync(CurrentUserId, from, to, Arg.Any<CancellationToken>());
         await _incomeRepository.Received(1).GetByPeriodAsync(CurrentUserId, from, to, Arg.Any<CancellationToken>());
+    }
+
+    [Trait("Case", "CP-RES-04")]
+    [Fact]
+    public async Task GetMonthlyAsync_CategoryWithoutBudget_HasNullBudgetAndPercentage()
+    {
+        var food = CreateCategory(1, "Comida");
+        StubPeriod([CreateExpense(10m, food), CreateExpense(5.5m, food)], []);
+
+        var response = await _service.GetMonthlyAsync(new MonthlySummaryRequest(Year, Month), Token);
+
+        var category = response.Categories.ShouldHaveSingleItem();
+        category.CategoryId.ShouldBe(1);
+        category.CategoryName.ShouldBe("Comida");
+        category.Spent.ShouldBe(15.50m);
+        category.Budget.ShouldBeNull();
+        category.UsedPercentage.ShouldBeNull();
+        category.IsOverBudget.ShouldBeFalse();
+        response.OverBudgetCategories.ShouldBeEmpty();
+    }
+
+    [Trait("Case", "CP-RES-04")]
+    [Fact]
+    public async Task GetMonthlyAsync_BudgetWithoutExpenses_HasZeroSpent()
+    {
+        var leisure = CreateCategory(2, "Ocio");
+        StubBudgets(CreateBudget(200m, leisure));
+
+        var response = await _service.GetMonthlyAsync(new MonthlySummaryRequest(Year, Month), Token);
+
+        var category = response.Categories.ShouldHaveSingleItem();
+        category.CategoryName.ShouldBe("Ocio");
+        category.Spent.ShouldBe(0m);
+        category.Budget.ShouldBe(200m);
+        category.UsedPercentage.ShouldBe(0m);
+        category.IsOverBudget.ShouldBeFalse();
+    }
+
+    [Trait("Case", "CP-RES-05")]
+    [Fact]
+    public async Task GetMonthlyAsync_OneThirdUsed_RoundsPercentageToTwoDecimals()
+    {
+        var food = CreateCategory(1, "Comida");
+        StubPeriod([CreateExpense(1m, food)], []);
+        StubBudgets(CreateBudget(3m, food));
+
+        var response = await _service.GetMonthlyAsync(new MonthlySummaryRequest(Year, Month), Token);
+
+        response.Categories.ShouldHaveSingleItem().UsedPercentage.ShouldBe(33.33m);
+    }
+
+    [Trait("Case", "CP-RES-05")]
+    [Fact]
+    public async Task GetMonthlyAsync_PercentageMidpoint_RoundsUp()
+    {
+        var food = CreateCategory(1, "Comida");
+        StubPeriod([CreateExpense(1.005m, food)], []);
+        StubBudgets(CreateBudget(1m, food));
+
+        var response = await _service.GetMonthlyAsync(new MonthlySummaryRequest(Year, Month), Token);
+
+        response.Categories.ShouldHaveSingleItem().UsedPercentage.ShouldBe(100.50m);
+    }
+
+    [Trait("Case", "CP-RES-05")]
+    [Fact]
+    public async Task GetMonthlyAsync_SpentAboveBudget_MarksAndListsOverBudget()
+    {
+        var food = CreateCategory(1, "Comida");
+        var leisure = CreateCategory(2, "Ocio");
+        StubPeriod([CreateExpense(120m, food), CreateExpense(10m, leisure)], []);
+        StubBudgets(CreateBudget(100m, food), CreateBudget(50m, leisure));
+
+        var response = await _service.GetMonthlyAsync(new MonthlySummaryRequest(Year, Month), Token);
+
+        var over = response.OverBudgetCategories.ShouldHaveSingleItem();
+        over.CategoryName.ShouldBe("Comida");
+        over.IsOverBudget.ShouldBeTrue();
+        over.UsedPercentage.ShouldBe(120m);
+        response.Categories.Single(category => category.CategoryName == "Ocio").IsOverBudget.ShouldBeFalse();
+    }
+
+    [Trait("Case", "CP-RES-05")]
+    [Fact]
+    public async Task GetMonthlyAsync_SpentEqualsBudget_IsNotOverBudget()
+    {
+        var food = CreateCategory(1, "Comida");
+        StubPeriod([CreateExpense(100m, food)], []);
+        StubBudgets(CreateBudget(100m, food));
+
+        var response = await _service.GetMonthlyAsync(new MonthlySummaryRequest(Year, Month), Token);
+
+        var category = response.Categories.ShouldHaveSingleItem();
+        category.UsedPercentage.ShouldBe(100m);
+        category.IsOverBudget.ShouldBeFalse();
+        response.OverBudgetCategories.ShouldBeEmpty();
+    }
+
+    [Trait("Case", "CP-RES-04")]
+    [Fact]
+    public async Task GetMonthlyAsync_SeveralCategories_OrdersBySpentDescendingThenName()
+    {
+        var food = CreateCategory(1, "Comida");
+        var transport = CreateCategory(2, "Transporte");
+        var leisure = CreateCategory(3, "Ocio");
+        var health = CreateCategory(4, "Salud");
+        StubPeriod(
+            [CreateExpense(50m, transport), CreateExpense(50m, food), CreateExpense(80m, health)],
+            []);
+        StubBudgets(CreateBudget(10m, leisure));
+
+        var response = await _service.GetMonthlyAsync(new MonthlySummaryRequest(Year, Month), Token);
+
+        response.Categories.Select(category => category.CategoryName)
+            .ShouldBe(["Salud", "Comida", "Transporte", "Ocio"]);
     }
 }
