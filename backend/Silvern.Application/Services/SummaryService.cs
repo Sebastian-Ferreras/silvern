@@ -32,8 +32,9 @@ public class SummaryService(
         var incomes = await incomeRepository.GetByPeriodAsync(userId, from, to, cancellationToken);
         var budgets = await budgetRepository.GetByMonthAsync(userId, request.Year, request.Month, cancellationToken);
 
-        // Suma en memoria porque SQLite no agrega decimal en el servidor
         var categories = BuildCategories(expenses, budgets);
+
+        // Suma en memoria porque SQLite no agrega decimal en el servidor
         var totalExpenses = expenses.Sum(expense => expense.Amount);
         var totalIncomes = incomes.Sum(income => income.Amount);
 
@@ -51,18 +52,21 @@ public class SummaryService(
     {
         var spentByCategory = expenses
             .GroupBy(expense => expense.CategoryId)
-            .ToDictionary(group => group.Key, group => (Name: group.First().Category.Name, Spent: group.Sum(expense => expense.Amount)));
+            .ToDictionary(
+                group => group.Key,
+                group => (group.First().Category.Name, Spent: group.Sum(expense => expense.Amount)));
 
         var budgetByCategory = budgets.ToDictionary(budget => budget.CategoryId);
 
-        var categoryIds = spentByCategory.Keys.Union(budgetByCategory.Keys);
-
-        return categoryIds
+        return spentByCategory.Keys
+            .Union(budgetByCategory.Keys)
             .Select(categoryId =>
             {
-                var spent = spentByCategory.TryGetValue(categoryId, out var entry) ? entry.Spent : 0m;
-                var name = entry.Name ?? budgetByCategory[categoryId].Category.Name;
                 budgetByCategory.TryGetValue(categoryId, out var budget);
+
+                var (name, spent) = spentByCategory.TryGetValue(categoryId, out var entry)
+                    ? entry
+                    : (budget!.Category.Name, 0m);
 
                 return BuildCategory(categoryId, name, spent, budget?.LimitAmount);
             })
