@@ -33,7 +33,9 @@ public sealed class SilvernApiFactory : WebApplicationFactory<Program>
             // Gana a un .env local y no depende de que exista en CI
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Jwt:Key"] = TestJwtKey
+                ["Jwt:Key"] = TestJwtKey,
+                // Las pruebas corren en Development y el usuario demo haria fallar el registro con 409
+                ["Seed:Enabled"] = "false"
             });
         });
 

@@ -9,6 +9,8 @@ public interface IExpenseRepository
 
     Task<(IReadOnlyList<Expense> Items, int TotalCount)> GetPagedAsync(int userId, ExpenseFilterRequest filter, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<Expense>> GetByPeriodAsync(int userId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+
     Task<bool> ExistsByCategoryAsync(int userId, int categoryId, CancellationToken cancellationToken = default);
 
     Task AddAsync(Expense expense, CancellationToken cancellationToken = default);

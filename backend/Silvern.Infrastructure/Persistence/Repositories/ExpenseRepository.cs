@@ -55,6 +55,19 @@ public class ExpenseRepository(AppDbContext context) : IExpenseRepository
         return (items, totalCount);
     }
 
+    public async Task<IReadOnlyList<Expense>> GetByPeriodAsync(
+        int userId,
+        DateOnly from,
+        DateOnly to,
+        CancellationToken cancellationToken = default)
+    {
+        return await context.Expenses
+            .AsNoTracking()
+            .Include(expense => expense.Category)
+            .Where(expense => expense.UserId == userId && expense.Date >= from && expense.Date <= to)
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<bool> ExistsByCategoryAsync(int userId, int categoryId, CancellationToken cancellationToken = default)
     {
         return context.Expenses
