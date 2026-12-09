@@ -29,7 +29,7 @@ type FormNotice = {
 const INVALID_CREDENTIALS_NOTICE: FormNotice = {
   tone: "error",
   icon: AlertCircle,
-  title: "Correo o contraseña incorrectos",
+  title: "Correo electrónico o contraseña incorrectos",
   description: "Revisa los datos e inténtalo de nuevo.",
 };
 
