@@ -1,6 +1,6 @@
 import { Lock } from "lucide-react";
 
-import { MessageDialog } from "@/components/feedback/confirm-dialog";
+import { MessageDialog } from "@/components/feedback/message-dialog";
 import { Button } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
 
