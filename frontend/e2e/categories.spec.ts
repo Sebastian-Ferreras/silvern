@@ -62,3 +62,68 @@ test.describe("categorias, lista", () => {
     await expect(page.getByRole("article").getByRole("heading")).toHaveText(["Propia"]);
   });
 });
+
+test.describe("categorias, formulario", () => {
+  test("crear una categoria la agrega a la lista y avisa", async ({ page, request }) => {
+    await signInNewUser(page, request);
+    await page.goto("/categories");
+
+    await page.getByRole("button", { name: "Nueva categoría" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Nueva categoría" });
+    await dialog.getByLabel("Nombre").fill("Mascotas");
+    await dialog.getByRole("button", { name: "Guardar categoría" }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("article").getByRole("heading")).toHaveText(["Mascotas"]);
+    await expect(page.getByText("Categoría creada")).toBeVisible();
+    await expect(page.getByText("Ya puedes usar «Mascotas» en tus gastos")).toBeVisible();
+  });
+
+  test("nombre vacio se rechaza antes de enviar", async ({ page, request }) => {
+    await signInNewUser(page, request);
+    let sent = false;
+    await page.route(CATEGORIES_API, (route) => {
+      if (route.request().method() === "POST") sent = true;
+      return route.continue();
+    });
+    await page.goto("/categories");
+
+    await page.getByRole("button", { name: "Nueva categoría" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Nueva categoría" });
+    await dialog.getByRole("button", { name: "Guardar categoría" }).click();
+
+    await expect(dialog.getByText("El nombre es obligatorio")).toBeVisible();
+    expect(sent).toBe(false);
+  });
+
+  test("nombre repetido muestra el error de la API junto al campo", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await createCategory(request, session, "Transporte");
+    await page.goto("/categories");
+
+    await page.getByRole("button", { name: "Nueva categoría" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Nueva categoría" });
+    await dialog.getByLabel("Nombre").fill("Transporte");
+    await dialog.getByRole("button", { name: "Guardar categoría" }).click();
+
+    await expect(dialog.getByText("Ya existe una categoría con ese nombre")).toBeVisible();
+    await expect(dialog.getByLabel("Nombre")).toHaveAttribute("aria-invalid", "true");
+    await expect(dialog).toBeVisible();
+  });
+
+  test("editar una categoria cambia su nombre", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await createCategory(request, session, "Servicios");
+    await page.goto("/categories");
+
+    await page.getByRole("button", { name: "Editar Servicios" }).click();
+    const dialog = page.getByRole("dialog", { name: "Editar categoría" });
+    await expect(dialog.getByLabel("Nombre")).toHaveValue("Servicios");
+    await dialog.getByLabel("Nombre").fill("Servicios del hogar");
+    await dialog.getByRole("button", { name: "Guardar categoría" }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("article").getByRole("heading")).toHaveText(["Servicios del hogar"]);
+    await expect(page.getByText("Categoría actualizada")).toBeVisible();
+  });
+});
