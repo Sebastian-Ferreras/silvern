@@ -47,3 +47,21 @@ export function useSaveIncome(income?: Income) {
     },
   });
 }
+
+export function useDeleteIncome(income: Income) {
+  const refresh = useRefreshAfterChange();
+
+  return useMutation({
+    mutationFn: async () => {
+      const { error, response } = await apiClient.DELETE("/api/incomes/{id}", {
+        params: { path: { id: income.id } },
+      });
+
+      if (!response.ok) throw new ApiRequestError(readApiFailure(response.status, error));
+    },
+    onSuccess: refresh,
+    onError: (error) => {
+      if (error instanceof ApiRequestError && isNotFound(error.failure)) void refresh();
+    },
+  });
+}

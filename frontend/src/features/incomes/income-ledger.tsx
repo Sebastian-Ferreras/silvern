@@ -12,6 +12,7 @@ import { formatMoney, formatShortDate, NO_DESCRIPTION_LABEL } from "@/lib/format
 import { getTextTint } from "@/lib/tints";
 
 import { INCOMES_PAGE_SIZE, type Income } from "./api";
+import { IncomeDeleteButton } from "./income-delete-button";
 import { IncomeFilterBar } from "./income-filters";
 import { IncomeFormDialog } from "./income-form-dialog";
 import { NewIncomeButton } from "./new-income-button";
@@ -31,15 +32,18 @@ function toLedgerRow(income: Income, onNotFound: () => void) {
     amount: formatMoney(income.amount, "+"),
     tone: "positive" as const,
     actions: (
-      <IncomeFormDialog
-        income={income}
-        onNotFound={onNotFound}
-        trigger={
-          <Button variant="ghost" size="icon" aria-label={`Editar ${title}`} title="Editar">
-            <Pencil />
-          </Button>
-        }
-      />
+      <>
+        <IncomeFormDialog
+          income={income}
+          onNotFound={onNotFound}
+          trigger={
+            <Button variant="ghost" size="icon" aria-label={`Editar ${title}`} title="Editar">
+              <Pencil />
+            </Button>
+          }
+        />
+        <IncomeDeleteButton income={income} onNotFound={onNotFound} />
+      </>
     ),
   };
 }
