@@ -32,9 +32,9 @@ export async function fetchMonthSpending(year: number, month: number): Promise<M
 }
 
 // Con PageSize 1 solo interesa el totalCount de la respuesta
-export async function fetchCategoryExpenseCount(categoryId: number): Promise<number> {
+export async function fetchCategoryExpenseCount(categoryId: number, from: string, to: string): Promise<number> {
   const { data, error } = await apiClient.GET("/api/expenses", {
-    params: { query: { Page: 1, PageSize: 1, CategoryId: categoryId } },
+    params: { query: { Page: 1, PageSize: 1, CategoryId: categoryId, From: from, To: to } },
   });
   if (error || !data) throw new Error("No se pudo contar los gastos de la categoría");
   return data.totalCount ?? 0;

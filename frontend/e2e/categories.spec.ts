@@ -257,7 +257,7 @@ test.describe("categorias, gasto del mes", () => {
     await expect(tile.getByText("0 %")).toBeVisible();
   });
 
-  test("un gasto de otro mes cuenta pero no suma al mes", async ({ page, request }) => {
+  test("un gasto de otro mes no cuenta ni suma al mes", async ({ page, request }) => {
     const session = await signInNewUser(page, request);
     const category = await createCategory(request, session, "Viajes");
     await createExpense(request, session, { categoryId: category.id, amount: 500, date: "2020-01-15", description: "Vuelo" });
@@ -265,7 +265,7 @@ test.describe("categorias, gasto del mes", () => {
     await page.goto("/categories");
 
     const tile = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Viajes" }) });
-    await expect(tile.getByText("1 gasto", { exact: true })).toBeVisible();
+    await expect(tile.getByText("0 gastos")).toBeVisible();
     await expect(tile.getByText("$0.00")).toBeVisible();
     await expect(tile.getByText("0 %")).toBeVisible();
   });
