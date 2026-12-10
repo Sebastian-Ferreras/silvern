@@ -4,6 +4,7 @@ import { Tag } from "lucide-react";
 
 import { EmptyState } from "@/components/feedback/empty-state";
 import { ErrorState } from "@/components/feedback/error-state";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { CategoryTile } from "./category-tile";
@@ -21,14 +22,10 @@ export function CategoryGrid() {
     return (
       <div className={GRID_CLASS} aria-busy="true">
         {Array.from({ length: SKELETON_TILES }, (_, index) => (
-          <div
-            key={index}
-            style={{ opacity: 1 - (index + 1) * 0.1 }}
-            className="grid content-start gap-1.5 rounded-xl border bg-card p-4 min-[761px]:p-5"
-          >
+          <Card key={index} padded style={{ opacity: 1 - (index + 1) * 0.1 }} className="grid content-start gap-1.5">
             <Skeleton className="size-10 rounded-xl" />
             <Skeleton className="mt-1.5 h-3.5" style={{ width: `${45 + index * 5}%` }} />
-          </div>
+          </Card>
         ))}
       </div>
     );
@@ -36,22 +33,22 @@ export function CategoryGrid() {
 
   if (isError) {
     return (
-      <div className="rounded-xl border bg-card shadow-sm">
+      <Card>
         <ErrorState what="tus categorías" onRetry={() => void refetch()} />
-      </div>
+      </Card>
     );
   }
 
   if (data.length === 0) {
     return (
-      <div className="rounded-xl border bg-card shadow-sm">
+      <Card>
         <EmptyState
           icon={Tag}
           title="Crea tu primera categoría"
           description="Necesitas al menos una categoría para registrar gastos y definir presupuestos."
           actions={<NewCategoryButton />}
         />
-      </div>
+      </Card>
     );
   }
 
