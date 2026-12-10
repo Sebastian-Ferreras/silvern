@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 
 import { API_URL } from "./constants";
 import { createBudget, createCategory, createExpense, createIncome, type TestSession } from "./fixtures/api";
+import { categoryCard, categoryRow, kpiCard } from "./fixtures/dashboard";
 import { signInNewUser } from "./fixtures/session";
 
 const SUMMARY_API = /\/api\/summary/;
@@ -11,18 +12,6 @@ const EMPTY_MONTH = "/?year=2030&month=1";
 type SummaryCategory = { categoryName: string; spent: number; budget: number | null; usedPercentage: number | null };
 
 type Summary = { totalIncomes: number; totalExpenses: number; balance: number; categories: SummaryCategory[] };
-
-function kpiCard(page: Page, label: "Ingresos" | "Gastos" | "Balance") {
-  return page.getByRole("region", { name: label });
-}
-
-function categoryCard(page: Page) {
-  return page.getByRole("region", { name: "Gasto por categoría" });
-}
-
-function categoryRow(page: Page, name: string) {
-  return categoryCard(page).getByRole("listitem").filter({ hasText: name });
-}
 
 function formatMoney(amount: number) {
   return `$${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

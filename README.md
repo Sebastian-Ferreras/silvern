@@ -81,7 +81,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Si ya tienes `npm run dev` corriendo en el puerto 3000, las pruebas lo reutilizan. La API de las pruebas usa el puerto 5052 y no reutiliza una existente, así que detén la tuya antes de correrlas. En el CI corren en su propio job y suben el reporte HTML como artefacto.
+Si ya tienes `npm run dev` corriendo en el puerto 3000, las pruebas lo reutilizan. La API de las pruebas usa el puerto 5052 y no reutiliza una existente, así que detén la tuya antes de correrlas. Cada corrida deja su reporte HTML en `Reports/e2e` (ver [Reportes HTML](#reportes-html)). En el CI corren en su propio job y suben ese reporte como artefacto.
 
 ## Pruebas
 
@@ -100,16 +100,22 @@ dotnet test --project backend/Silvern.Tests/Silvern.IntegrationTests
 
 ### Reportes HTML
 
-Al correr `dotnet test` los reportes se generan solos en `Reports/`, que está en `.gitignore`, sin añadir ningún flag. La configuración vive en `backend/Silvern.Tests/Directory.Build.targets`:
+Al correr `dotnet test` o `npm run test:e2e` los reportes se generan solos en `Reports/`, que está en `.gitignore`, sin añadir ningún flag. La configuración vive en `backend/Silvern.Tests/Directory.Build.targets` y en `frontend/e2e/playwright.config.ts`:
 
 ```text
 Reports/
 ├── unit/results.html            Resultados de las pruebas unitarias
 ├── integration/results.html     Resultados de las pruebas de integración
-└── coverage/index.html          Cobertura combinada (paso opcional, ver abajo)
+├── coverage/index.html          Cobertura combinada (paso opcional, ver abajo)
+└── e2e/index.html               Resultados de las pruebas E2E, con captura y traza de cada fallo
 ```
 
-Cada carpeta trae además `results.md` y `coverage.cobertura.xml`. Cada corrida sobrescribe los archivos de la anterior; si quieres conservar un reporte, cópialo antes. Todos los HTML se abren con doble clic en cualquier navegador.
+Las carpetas `unit` e `integration` traen además `results.md` y `coverage.cobertura.xml`. Cada corrida sobrescribe los archivos de la anterior; si quieres conservar un reporte, cópialo antes. Los HTML del backend se abren con doble clic en cualquier navegador. El reporte E2E se abre con Playwright, que también muestra las trazas:
+
+```bash
+cd frontend
+npx playwright show-report ../Reports/e2e
+```
 
 La cobertura en HTML necesita [ReportGenerator](https://github.com/danielpalme/ReportGenerator), que se instala una vez y se ejecuta después de las pruebas. El CI lo hace por ti:
 
@@ -125,10 +131,11 @@ El CI corre las mismas pruebas en cada push y pull request a `develop` y `main`.
 1. Abre la pestaña **Actions** del repositorio y entra a la ejecución.
 2. Arriba de la página está el resumen con los resultados y la cobertura.
 3. Abajo, en **Artifacts**, descarga `reports` (se conserva 90 días), descomprímelo y abre los HTML.
+4. El job `e2e` sube aparte el artefacto `e2e-report` en cada ejecución, pase o falle. Descomprímelo en una carpeta y ábrelo con `npx playwright show-report <carpeta>`.
 
 ### Reportes de cada release
 
-Los artefactos del CI caducan, así que al cerrar un release se copia el reporte final a `Reports/release-X.Y.Z/` (por ejemplo `Reports/release-1.0.0/`). Esa carpeta es la única de `Reports/` que se versiona, de modo que se puede abrir directamente al clonar el repositorio.
+Los artefactos del CI caducan, así que al cerrar un release se copia el reporte final a `Reports/release-X.Y.Z/` (por ejemplo `Reports/release-1.0.0/`), con las carpetas `unit/`, `integration/`, `coverage/` y `e2e/`. Esa carpeta es la única de `Reports/` que se versiona, de modo que se puede abrir directamente al clonar el repositorio.
 
 ## Autenticación
 

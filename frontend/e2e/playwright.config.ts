@@ -13,14 +13,14 @@ const E2E_PERMIT_LIMIT = "10000";
 const dataDir = path.join(__dirname, ".data");
 mkdirSync(dataDir, { recursive: true });
 const databasePath = path.join(dataDir, `e2e-${Date.now()}.db`);
+// el reporte va junto a los del backend en Reports de la raiz del repo
+const reportDir = path.join(__dirname, "..", "..", "Reports", "e2e");
 
 export default defineConfig({
   testDir: __dirname,
   testMatch: "**/*.spec.ts",
   outputDir: path.join(__dirname, "..", "test-results"),
-  reporter: process.env.CI
-    ? [["list"], ["html", { open: "never", outputFolder: path.join(__dirname, "..", "playwright-report") }]]
-    : "list",
+  reporter: [["list"], ["html", { open: "never", outputFolder: reportDir }]],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -28,6 +28,7 @@ export default defineConfig({
   use: {
     baseURL: WEB_URL,
     trace: "retain-on-failure",
+    screenshot: "only-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
