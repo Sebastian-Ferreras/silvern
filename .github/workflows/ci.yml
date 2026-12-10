@@ -109,12 +109,10 @@ jobs:
       - name: Pruebas E2E
         run: npm run test:e2e
 
-      - name: Subir reporte y trazas
-        if: failure()
+      - name: Subir reporte E2E
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: e2e-report
-          path: |
-            frontend/playwright-report
-            frontend/test-results
+          path: Reports/e2e
           if-no-files-found: ignore
