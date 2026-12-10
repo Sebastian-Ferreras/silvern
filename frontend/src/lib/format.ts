@@ -42,3 +42,19 @@ const MONTH_NAMES = [
 export function formatMonthYear(date: Date): string {
   return `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
 }
+
+const DATE_RANGE_LABEL = "Fechas";
+
+// Un rango cuenta como mes completo si va del primer al ultimo dia del mismo mes
+export function getDateRangeLabel({ from, to }: { from: string; to: string }): string {
+  if (!from || !to) return DATE_RANGE_LABEL;
+
+  const start = parseLocalDate(from);
+  const end = parseLocalDate(to);
+  const firstDay = new Date(start.getFullYear(), start.getMonth(), 1);
+  const lastDay = new Date(start.getFullYear(), start.getMonth() + 1, 0);
+
+  return from === toIsoDate(firstDay) && to === toIsoDate(lastDay) && end.getMonth() === start.getMonth()
+    ? formatMonthYear(start)
+    : DATE_RANGE_LABEL;
+}

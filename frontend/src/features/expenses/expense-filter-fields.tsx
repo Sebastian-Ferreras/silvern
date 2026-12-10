@@ -1,7 +1,7 @@
 "use client";
 
-import { FieldError } from "@/components/form/field-error";
-import { Input } from "@/components/ui/input";
+import { DateRangeFields } from "@/components/filters/date-range-fields";
+import { FILTER_CONTROL_CLASS, FILTER_LABEL_CLASS, type FilterLayout } from "@/components/filters/filter-styles";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAllCategories } from "@/features/categories/use-all-categories";
@@ -11,33 +11,23 @@ import type { ExpenseFilters } from "./api";
 import { PAYMENT_METHODS, type PaymentMethod } from "./payment-methods";
 
 const ALL_VALUE = "all";
-const CONTROL_CLASS = "h-[34px] w-full rounded-md bg-card text-[13px] dark:bg-card";
-const LABEL_CLASS = "text-xs text-muted-foreground";
 
-export type ExpenseFilterFieldsProps = {
+const SELECT_WIDTH: Record<FilterLayout, { category: string; method: string }> = {
+  bar: { category: "w-[180px]", method: "w-[170px]" },
+  stack: { category: "w-full", method: "w-full" },
+};
+
+type ExpenseFilterFieldsProps = {
   filters: ExpenseFilters;
   hasInvalidRange: boolean;
   onChange: (patch: Partial<ExpenseFilters>) => void;
+  layout: FilterLayout;
+  idPrefix: string;
 };
 
-type FieldsLayout = "bar" | "stack";
-
-const FIELD_WIDTH: Record<FieldsLayout, { from: string; to: string; category: string; method: string }> = {
-  bar: { from: "w-[150px]", to: "w-[150px]", category: "w-[180px]", method: "w-[170px]" },
-  stack: { from: "w-full", to: "w-full", category: "w-full", method: "w-full" },
-};
-
-// El prefijo evita ids repetidos porque la barra y la hoja de filtros pueden estar montadas a la vez
-export function ExpenseFilterFields({
-  filters,
-  hasInvalidRange,
-  onChange,
-  layout,
-  idPrefix,
-}: ExpenseFilterFieldsProps & { layout: FieldsLayout; idPrefix: string }) {
+export function ExpenseFilterFields({ filters, hasInvalidRange, onChange, layout, idPrefix }: ExpenseFilterFieldsProps) {
   const { data: categories = [] } = useAllCategories();
-  const width = FIELD_WIDTH[layout];
-  const rangeErrorId = `${idPrefix}-range-error`;
+  const width = SELECT_WIDTH[layout];
 
   const categoryItems = [
     { value: ALL_VALUE, label: "Todas" },
@@ -49,37 +39,9 @@ export function ExpenseFilterFields({
   ];
 
   return (
-    <>
-      <div className={cn("grid gap-1", width.from)}>
-        <Label htmlFor={`${idPrefix}-from`} className={LABEL_CLASS}>
-          Desde
-        </Label>
-        <Input
-          id={`${idPrefix}-from`}
-          type="date"
-          value={filters.from}
-          aria-invalid={hasInvalidRange}
-          aria-describedby={hasInvalidRange ? rangeErrorId : undefined}
-          onChange={(event) => onChange({ from: event.target.value })}
-          className={CONTROL_CLASS}
-        />
-      </div>
-      <div className={cn("grid gap-1", width.to)}>
-        <Label htmlFor={`${idPrefix}-to`} className={LABEL_CLASS}>
-          Hasta
-        </Label>
-        <Input
-          id={`${idPrefix}-to`}
-          type="date"
-          value={filters.to}
-          aria-invalid={hasInvalidRange}
-          aria-describedby={hasInvalidRange ? rangeErrorId : undefined}
-          onChange={(event) => onChange({ to: event.target.value })}
-          className={CONTROL_CLASS}
-        />
-      </div>
+    <DateRangeFields range={filters} hasInvalidRange={hasInvalidRange} onChange={onChange} layout={layout} idPrefix={idPrefix}>
       <div className={cn("grid gap-1", width.category)}>
-        <Label id={`${idPrefix}-category-label`} className={LABEL_CLASS}>
+        <Label id={`${idPrefix}-category-label`} className={FILTER_LABEL_CLASS}>
           Categoría
         </Label>
         <Select
@@ -87,7 +49,7 @@ export function ExpenseFilterFields({
           value={filters.categoryId === null ? ALL_VALUE : String(filters.categoryId)}
           onValueChange={(value) => onChange({ categoryId: value === ALL_VALUE ? null : Number(value) })}
         >
-          <SelectTrigger aria-labelledby={`${idPrefix}-category-label`} className={cn(CONTROL_CLASS, "justify-between")}>
+          <SelectTrigger aria-labelledby={`${idPrefix}-category-label`} className={cn(FILTER_CONTROL_CLASS, "justify-between")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>
@@ -100,7 +62,7 @@ export function ExpenseFilterFields({
         </Select>
       </div>
       <div className={cn("grid gap-1", width.method)}>
-        <Label id={`${idPrefix}-method-label`} className={LABEL_CLASS}>
+        <Label id={`${idPrefix}-method-label`} className={FILTER_LABEL_CLASS}>
           Método de pago
         </Label>
         <Select
@@ -108,7 +70,7 @@ export function ExpenseFilterFields({
           value={filters.method ?? ALL_VALUE}
           onValueChange={(value) => onChange({ method: value === ALL_VALUE ? null : (value as PaymentMethod) })}
         >
-          <SelectTrigger aria-labelledby={`${idPrefix}-method-label`} className={cn(CONTROL_CLASS, "justify-between")}>
+          <SelectTrigger aria-labelledby={`${idPrefix}-method-label`} className={cn(FILTER_CONTROL_CLASS, "justify-between")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>
@@ -120,11 +82,6 @@ export function ExpenseFilterFields({
           </SelectContent>
         </Select>
       </div>
-      {hasInvalidRange && (
-        <div className="w-full">
-          <FieldError id={rangeErrorId} message="La fecha inicial no puede ser posterior a la fecha final" />
-        </div>
-      )}
-    </>
+    </DateRangeFields>
   );
 }
