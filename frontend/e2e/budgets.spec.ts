@@ -162,3 +162,95 @@ test.describe("presupuestos, vista del mes", () => {
     await expect(budgetCard(page, "Vivienda")).toBeVisible();
   });
 });
+
+test.describe("presupuestos, resumen y filtro por estado", () => {
+  function statusFilter(page: Page) {
+    return page.getByRole("radiogroup", { name: "Filtrar por estado" });
+  }
+
+  test("el resumen suma los limites y lo gastado del mes", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const food = await createCategory(request, session, "Alimentación");
+    const transport = await createCategory(request, session, "Transporte");
+    await createBudget(request, session, { categoryId: food.id, year: 2026, month: 12, limitAmount: 1000 });
+    await createBudget(request, session, { categoryId: transport.id, year: 2026, month: 12, limitAmount: 500 });
+    await createExpense(request, session, { categoryId: food.id, amount: 250, date: "2026-12-05", description: "Mercado" });
+    await createExpense(request, session, { categoryId: transport.id, amount: 300, date: "2026-12-08", description: "Taxi" });
+    await createExpense(request, session, { categoryId: food.id, amount: 900, date: "2026-11-30", description: "Despensa" });
+
+    await page.goto(DECEMBER_2026);
+
+    const summary = page.getByRole("region", { name: "Resumen de presupuestos" });
+    await expect(summary.getByText("Te quedan en diciembre")).toBeVisible();
+    await expect(summary.getByText("$950.00", { exact: true })).toBeVisible();
+    await expect(summary.getByText("de $1,500.00 presupuestados")).toBeVisible();
+    await expect(summary.getByText("$550.00 gastado")).toBeVisible();
+    await expect(summary.getByText("37 %")).toBeVisible();
+  });
+
+  test("si el gasto supera lo presupuestado el restante sale negativo", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const leisure = await createCategory(request, session, "Ocio");
+    await createBudget(request, session, { categoryId: leisure.id, year: 2026, month: 12, limitAmount: 500 });
+    await createExpense(request, session, { categoryId: leisure.id, amount: 700, date: "2026-12-12", description: "Concierto" });
+
+    await page.goto(DECEMBER_2026);
+
+    const summary = page.getByRole("region", { name: "Resumen de presupuestos" });
+    await expect(summary.getByText("−$200.00")).toBeVisible();
+    await expect(summary.getByText("$700.00 gastado")).toBeVisible();
+    await expect(summary.getByText("140 %")).toBeVisible();
+  });
+
+  test("el filtro cuenta cada estado y muestra solo sus tarjetas", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const services = await createCategory(request, session, "Servicios");
+    const education = await createCategory(request, session, "Educación");
+    const food = await createCategory(request, session, "Alimentación");
+    const transport = await createCategory(request, session, "Transporte");
+    for (const [category, limitAmount, amount] of [
+      [services, 1000, 300],
+      [education, 1000, 100],
+      [food, 1000, 850],
+      [transport, 1000, 1200],
+    ] as const) {
+      await createBudget(request, session, { categoryId: category.id, year: 2026, month: 12, limitAmount });
+      await createExpense(request, session, { categoryId: category.id, amount, date: "2026-12-10", description: "Pago" });
+    }
+
+    await page.goto(DECEMBER_2026);
+
+    const filter = statusFilter(page);
+    await expect(filter).toHaveText(/Todos\s*4\s*En orden\s*2\s*Al límite\s*1\s*Excedidos\s*1/);
+    await expect(filter.getByRole("radio", { name: /^Todos/ })).toBeChecked();
+
+    await filter.getByText("En orden").click();
+    await expect(page.getByRole("article").getByRole("heading")).toHaveText(["Servicios", "Educación"]);
+
+    await filter.getByText("Al límite").click();
+    await expect(page.getByRole("article").getByRole("heading")).toHaveText(["Alimentación"]);
+
+    await filter.getByText("Excedidos").click();
+    await expect(page.getByRole("article").getByRole("heading")).toHaveText(["Transporte"]);
+
+    await filter.getByText("Todos").click();
+    await expect(page.getByRole("article")).toHaveCount(4);
+  });
+
+  test("un estado sin presupuestos muestra el aviso y ver todos los recupera", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const housing = await createCategory(request, session, "Vivienda");
+    await createBudget(request, session, { categoryId: housing.id, year: 2026, month: 12, limitAmount: 18000 });
+
+    await page.goto(DECEMBER_2026);
+    await statusFilter(page).getByText("Excedidos").click();
+
+    await expect(page.getByRole("heading", { name: "No hay presupuestos con ese estado" })).toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Ver todos" }).click();
+
+    await expect(budgetCard(page, "Vivienda")).toBeVisible();
+    await expect(statusFilter(page).getByRole("radio", { name: /^Todos/ })).toBeChecked();
+  });
+});
