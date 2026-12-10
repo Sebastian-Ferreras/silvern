@@ -512,4 +512,4 @@ El proyecto usa Git Flow:
 | `release/X.Y.Z` | `develop` | `main` y `develop` | Congela la versión: número de versión, README y correcciones menores |
 | `hotfix/*` | `main` | `main` y `develop` | Corrección urgente sobre una versión publicada |
 
-Todo entra por pull request, con el CI en verde, y se cierra con merge commit. 
+Todo entra por pull request, con el CI en verde, y se cierra con merge commit. Los commits siguen la convención de Conventional Commits, en español y en presente: `feat: agrega filtro de gastos por fecha`.
