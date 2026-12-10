@@ -13,17 +13,22 @@ import { useMonthParam } from "@/lib/use-month-param";
 import { BalanceFoot } from "./balance-foot";
 import { DashboardSkeleton } from "./dashboard-skeleton";
 import { KPI_GRID_CLASS, KpiCard, type KpiTone } from "./kpi-card";
+import { useMonthCounts, type MonthCounts } from "./use-month-counts";
+
+const INCOMES_PATH = "/incomes";
+const EXPENSES_PATH = "/expenses";
 
 const BALANCE_SIGNS: Record<KpiTone, "+" | "-" | undefined> = { positive: "+", negative: "-", neutral: undefined };
 
 export function DashboardView() {
   const month = useMonthParam();
   const summary = useMonthlySummary(month.period);
+  const counts = useMonthCounts(month.period);
 
   return (
     <>
       {summary.isPending && <DashboardSkeleton />}
-      {summary.data && <DashboardTotals summary={summary.data} />}
+      {summary.data && <DashboardTotals summary={summary.data} counts={counts} />}
       <div className="min-[761px]:mt-2">
         {month.period && (
           <MonthPicker
@@ -49,7 +54,12 @@ function getBalanceTone(balance: number): KpiTone {
   return balance < 0 ? "negative" : "neutral";
 }
 
-function DashboardTotals({ summary }: { summary: MonthlySummary }) {
+function formatCount(count: number | undefined, one: string, other: string) {
+  if (count === undefined) return null;
+  return `${count} ${count === 1 ? one : other}`;
+}
+
+function DashboardTotals({ summary, counts }: { summary: MonthlySummary; counts: MonthCounts }) {
   const { totalIncomes, totalExpenses, balance } = summary;
   const balanceTone = getBalanceTone(balance);
 
@@ -61,6 +71,8 @@ function DashboardTotals({ summary }: { summary: MonthlySummary }) {
         tone="positive"
         icon={TrendingUp}
         decoration={Wallet}
+        footer={formatCount(counts.incomes, "ingreso registrado", "ingresos registrados")}
+        action={{ href: INCOMES_PATH, label: "Nuevo ingreso" }}
       />
       <KpiCard
         label="Gastos"
@@ -68,6 +80,8 @@ function DashboardTotals({ summary }: { summary: MonthlySummary }) {
         tone="negative"
         icon={TrendingDown}
         decoration={Receipt}
+        footer={formatCount(counts.expenses, "gasto registrado", "gastos registrados")}
+        action={{ href: EXPENSES_PATH, label: "Nuevo gasto" }}
       />
       <KpiCard
         label="Balance"
