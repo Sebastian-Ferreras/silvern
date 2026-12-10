@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -14,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api/client";
 import { fieldError, isNetworkError, readApiFailure } from "@/lib/api/problem";
 import { useSession } from "@/lib/auth/session-provider";
+import { AuthCard } from "./auth-card";
 import { AUTH_INPUT_CLASS, FieldError, PasswordInput } from "./auth-field";
 import {
   errorNotice,
@@ -105,27 +105,7 @@ export function LoginForm() {
   }
 
   return (
-    <div className="grid gap-6 rounded-xl border bg-card px-5 pt-7 pb-6 shadow-lg sm:px-9 sm:pt-9 sm:pb-8">
-      <div className="grid gap-[18px]">
-        <Image
-          src="/brand/symbol.svg"
-          alt="Silvern"
-          width={64}
-          height={64}
-          priority
-          className="h-16 w-auto justify-self-center dark:hidden"
-        />
-        <Image
-          src="/brand/symbol-dark-bg.svg"
-          alt="Silvern"
-          width={64}
-          height={64}
-          priority
-          className="hidden h-16 w-auto justify-self-center dark:block"
-        />
-        <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.03em]">Inicia sesión</h1>
-      </div>
-
+    <AuthCard title="Inicia sesión">
       {notice && <FormNoticeAlert notice={notice} />}
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-2">
@@ -186,6 +166,6 @@ export function LoginForm() {
           Crea una
         </Link>
       </p>
-    </div>
+    </AuthCard>
   );
 }
