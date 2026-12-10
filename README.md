@@ -5,62 +5,54 @@
   <img src="frontend/brand/svg/logo-horizontal.svg" alt="Silvern" width="320">
 </picture>
 
-**Gestor de finanzas personales**
+<h3>Gestor de finanzas personales</h3>
 
-Registra gastos e ingresos, define presupuestos mensuales por categoría y mira en un panel cómo va tu mes.
+Registra gastos e ingresos, define presupuestos mensuales por categoría<br>y mira en un panel cómo va tu mes.
+
+<br>
 
 [![CI](https://github.com/Sebastian-Ferreras/silvern/actions/workflows/ci.yml/badge.svg)](https://github.com/Sebastian-Ferreras/silvern/actions/workflows/ci.yml)
-![Versión](https://img.shields.io/badge/versi%C3%B3n-1.0.0-10B981)
-![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
-![Next.js](https://img.shields.io/badge/Next.js-16-0F172A?logo=nextdotjs&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-EF%20Core-003B57?logo=sqlite&logoColor=white)
+![versión](https://img.shields.io/badge/versi%C3%B3n-1.0.0-10B981?style=flat-square&labelColor=0F172A)
+![.NET](https://img.shields.io/badge/.NET-10-10B981?style=flat-square&labelColor=0F172A&logo=dotnet&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-16-10B981?style=flat-square&labelColor=0F172A&logo=nextdotjs&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-EF%20Core-10B981?style=flat-square&labelColor=0F172A&logo=sqlite&logoColor=white)
 
-Proyecto final de Programación III · Release 1
+<sub>Proyecto final de Programación III · Release 1</sub>
+
+<br>
+
+**[Funcionalidades](#funcionalidades)** · **[Tecnologías](#tecnologías)** · **[Cómo ejecutar](#cómo-ejecutar-el-proyecto)** · **[Pruebas](#pruebas)** · **[API](#referencia-de-la-api)** · **[Arquitectura](#arquitectura)** · **[Flujo de trabajo](#flujo-de-trabajo)**
 
 </div>
 
----
+<p align="center"><img src=".github/assets/divider.svg" alt=""></p>
 
 ## Índice
 
-- [Funcionalidades](#funcionalidades)
-- [Tecnologías](#tecnologías)
-- [Inicio rápido](#inicio-rápido)
-  - [Requisitos](#requisitos)
-  - [1. Configurar la clave JWT](#1-configurar-la-clave-jwt)
-  - [2. Arrancar la API](#2-arrancar-la-api)
-  - [3. Arrancar la interfaz](#3-arrancar-la-interfaz)
-  - [Datos de demo](#datos-de-demo)
-- [Pruebas](#pruebas)
-  - [Backend](#backend)
-  - [E2E](#e2e)
-  - [Reportes HTML](#reportes-html)
-  - [Reportes en GitHub Actions](#reportes-en-github-actions)
-  - [Reportes de cada release](#reportes-de-cada-release)
-- [Referencia de la API](#referencia-de-la-api)
-  - [Convenciones](#convenciones)
-  - [Autenticación](#autenticación)
-  - [Categorías](#categorías)
-  - [Gastos](#gastos)
-  - [Ingresos](#ingresos)
-  - [Presupuestos](#presupuestos)
-  - [Resumen](#resumen)
-  - [Errores](#errores)
-- [Arquitectura](#arquitectura)
-- [Flujo de trabajo](#flujo-de-trabajo)
-
----
+1. [Funcionalidades](#funcionalidades)
+2. [Tecnologías](#tecnologías)
+3. [Cómo ejecutar el proyecto](#cómo-ejecutar-el-proyecto)
+4. [Datos de demo](#datos-de-demo)
+5. [Pruebas](#pruebas)
+6. [Referencia de la API](#referencia-de-la-api)
+7. [Errores](#errores)
+8. [Arquitectura](#arquitectura)
+9. [Flujo de trabajo](#flujo-de-trabajo)
 
 ## Funcionalidades
 
-| | Qué puedes hacer |
-|---|---|
-| **Cuenta** | Crear una cuenta, iniciar y cerrar sesión. Cada usuario ve solo sus propios datos |
-| **Categorías** | Organizar los gastos en categorías con su conteo, monto y porcentaje del mes |
-| **Gastos** | Registrar, editar y eliminar gastos; filtrarlos por fecha, categoría y método de pago |
-| **Ingresos** | Registrar, editar y eliminar ingresos; filtrarlos por fecha |
-| **Presupuestos** | Fijar un límite mensual por categoría y ver cuánto se ha gastado, lo disponible y su estado |
-| **Panel** | Ver ingresos, gastos y balance del mes, el uso de cada presupuesto y las categorías excedidas |
+<table>
+<tr>
+<td width="33%" valign="top"><b>Cuenta</b><br><sub>Crea una cuenta, inicia y cierra sesión. Cada usuario ve solo sus propios datos</sub></td>
+<td width="33%" valign="top"><b>Categorías</b><br><sub>Organiza los gastos y ve su conteo, monto y porcentaje del mes</sub></td>
+<td width="33%" valign="top"><b>Gastos</b><br><sub>Registra, edita y elimina gastos; fíltralos por fecha, categoría y método de pago</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><b>Ingresos</b><br><sub>Registra, edita y elimina ingresos; fíltralos por fecha</sub></td>
+<td width="33%" valign="top"><b>Presupuestos</b><br><sub>Fija un límite mensual por categoría y ve lo gastado, lo disponible y su estado</sub></td>
+<td width="33%" valign="top"><b>Panel</b><br><sub>Ingresos, gastos y balance del mes, el uso de cada presupuesto y las categorías excedidas</sub></td>
+</tr>
+</table>
 
 La interfaz está en español y se adapta al teléfono.
 
@@ -68,14 +60,14 @@ La interfaz está en español y se adapta al teléfono.
 
 | Capa | Stack |
 |---|---|
-| API | .NET 10, ASP.NET Core, EF Core con SQLite, FluentValidation, JWT, BCrypt, Swagger |
-| Interfaz | Next.js 16, React 19, TypeScript, Tailwind CSS 4, TanStack Query |
-| Pruebas | xUnit v3, Shouldly, NSubstitute, `WebApplicationFactory`, Playwright |
-| CI | GitHub Actions: build, pruebas, cobertura, lint, typecheck y E2E en cada push y PR |
+| API | ![.NET](https://img.shields.io/badge/.NET-10-10B981?style=flat-square&labelColor=0F172A&logo=dotnet&logoColor=white) ![ASP.NET Core](https://img.shields.io/badge/ASP.NET%20Core-Web%20API-10B981?style=flat-square&labelColor=0F172A&logo=dotnet&logoColor=white) ![EF Core](https://img.shields.io/badge/EF%20Core-SQLite-10B981?style=flat-square&labelColor=0F172A&logo=sqlite&logoColor=white) ![JWT](https://img.shields.io/badge/JWT-BCrypt-10B981?style=flat-square&labelColor=0F172A&logo=jsonwebtokens&logoColor=white) ![Swagger](https://img.shields.io/badge/Swagger-OpenAPI-10B981?style=flat-square&labelColor=0F172A&logo=swagger&logoColor=white) |
+| Interfaz | ![Next.js](https://img.shields.io/badge/Next.js-16-10B981?style=flat-square&labelColor=0F172A&logo=nextdotjs&logoColor=white) ![React](https://img.shields.io/badge/React-19-10B981?style=flat-square&labelColor=0F172A&logo=react&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-5-10B981?style=flat-square&labelColor=0F172A&logo=typescript&logoColor=white) ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-10B981?style=flat-square&labelColor=0F172A&logo=tailwindcss&logoColor=white) ![TanStack](https://img.shields.io/badge/TanStack-Query-10B981?style=flat-square&labelColor=0F172A&logo=reactquery&logoColor=white) |
+| Pruebas | ![xUnit](https://img.shields.io/badge/xUnit-v3-10B981?style=flat-square&labelColor=0F172A) ![Shouldly](https://img.shields.io/badge/Shouldly-4-10B981?style=flat-square&labelColor=0F172A) ![NSubstitute](https://img.shields.io/badge/NSubstitute-6-10B981?style=flat-square&labelColor=0F172A) ![Playwright](https://img.shields.io/badge/Playwright-E2E-10B981?style=flat-square&labelColor=0F172A&logo=playwright&logoColor=white) |
+| CI | ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-build%20%C2%B7%20pruebas%20%C2%B7%20E2E-10B981?style=flat-square&labelColor=0F172A&logo=githubactions&logoColor=white) |
 
----
+<p align="center"><img src=".github/assets/divider.svg" alt=""></p>
 
-## Inicio rápido
+## Cómo ejecutar el proyecto
 
 ### Requisitos
 
@@ -159,7 +151,7 @@ Si el usuario demo ya existe no se vuelve a sembrar. Para empezar de cero, borra
 
 La siembra se activa con `Seed:Enabled` en `backend/Silvern.Api/appsettings.Development.json`. Para desactivarla, ponlo en `false` o define la variable de entorno `Seed__Enabled=false`. Fuera de Development no hay siembra, porque `appsettings.json` no define `Seed:Enabled`.
 
----
+<p align="center"><img src=".github/assets/divider.svg" alt=""></p>
 
 ## Pruebas
 
@@ -238,7 +230,7 @@ El CI corre las mismas pruebas en cada push y pull request a `develop` y `main`,
 
 Los artefactos del CI caducan, así que al cerrar un release se copia el reporte final a `Reports/release-X.Y.Z/` (por ejemplo `Reports/release-1.0.0/`), con las carpetas `unit/`, `integration/`, `coverage/` y `e2e/`. Esa carpeta es la única de `Reports/` que se versiona, de modo que se puede abrir directamente al clonar el repositorio.
 
----
+<p align="center"><img src=".github/assets/divider.svg" alt=""></p>
 
 ## Referencia de la API
 
@@ -489,7 +481,7 @@ Todos los errores responden `application/problem+json` (`ProblemDetails`) con `t
 | 429 | Se superó el límite de intentos de register o login | Demasiados intentos |
 | 500 | Error no controlado; no incluye `detail` | Ocurrió un error inesperado |
 
----
+<p align="center"><img src=".github/assets/divider.svg" alt=""></p>
 
 ## Arquitectura
 
@@ -517,7 +509,7 @@ frontend/
 
 Las entidades no salen del dominio: la API recibe y devuelve DTOs. Todo dato de usuario se filtra por el usuario del token, nunca por un `UserId` del request. Las contraseñas se guardan con BCrypt.
 
----
+<p align="center"><img src=".github/assets/divider.svg" alt=""></p>
 
 ## Flujo de trabajo
 
