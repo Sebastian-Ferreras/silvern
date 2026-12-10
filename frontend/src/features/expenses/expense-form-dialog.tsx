@@ -85,7 +85,7 @@ function ExpenseForm({ expense, today, onSaved, onNotFound }: ExpenseFormProps) 
   } = useForm<ExpenseValues>({
     resolver: zodResolver(expenseSchema),
     defaultValues: {
-      amount: expense ? String(expense.amount) : "",
+      amount: expense ? expense.amount.toFixed(2) : "",
       date: expense?.date ?? today,
       categoryId: expense ? String(expense.categoryId) : "",
       paymentMethod: expense?.paymentMethod ?? "",

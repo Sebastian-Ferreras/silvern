@@ -151,7 +151,7 @@ test.describe("gastos, formulario", () => {
 
     await page.getByRole("button", { name: "Editar Supermercado" }).click();
     const dialog = page.getByRole("dialog", { name: "Editar gasto" });
-    await expect(dialog.getByLabel("Monto")).toHaveValue("2340");
+    await expect(dialog.getByLabel("Monto")).toHaveValue("2340.00");
     await expect(dialog.getByLabel("Fecha")).toHaveValue("2026-12-08");
     await expect(dialog.getByRole("combobox", { name: "Categoría" })).toContainText("Alimentación");
     await expect(dialog.getByRole("radio", { name: "Tarjeta" })).toBeChecked();
