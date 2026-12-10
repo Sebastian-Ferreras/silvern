@@ -121,3 +121,46 @@ test.describe("panel, totales del mes", () => {
     await expect(page.getByRole("heading", { name: "No pudimos cargar el resumen del mes" })).toHaveCount(0);
   });
 });
+
+test.describe("panel, conteos del mes", () => {
+  test("cuenta solo los movimientos del mes y no el dia 1 del siguiente", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await seedMonth(request, session, { date: "2026-12-01", incomes: [100], expenses: [10, 20] });
+    await seedMonth(request, session, { date: "2026-12-31", incomes: [200], expenses: [30] });
+    await seedMonth(request, session, { date: "2027-01-01", incomes: [300], expenses: [40] });
+    await seedMonth(request, session, { date: "2026-11-30", incomes: [400], expenses: [50] });
+
+    await page.goto(DECEMBER_2026);
+
+    await expect(kpiCard(page, "Ingresos")).toContainText("2 ingresos registrados");
+    await expect(kpiCard(page, "Gastos")).toContainText("3 gastos registrados");
+  });
+
+  test("un solo movimiento se cuenta en singular", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await seedMonth(request, session, { date: "2026-12-20", incomes: [800], expenses: [80] });
+
+    await page.goto(DECEMBER_2026);
+
+    await expect(kpiCard(page, "Ingresos")).toContainText("1 ingreso registrado");
+    await expect(kpiCard(page, "Gastos")).toContainText("1 gasto registrado");
+  });
+
+  test("nuevo ingreso lleva a la pagina de ingresos", async ({ page, request }) => {
+    await signInNewUser(page, request);
+    await page.goto(DECEMBER_2026);
+
+    await kpiCard(page, "Ingresos").getByRole("link", { name: "Nuevo ingreso" }).click();
+
+    await expect(page).toHaveURL(/\/incomes$/);
+  });
+
+  test("nuevo gasto lleva a la pagina de gastos", async ({ page, request }) => {
+    await signInNewUser(page, request);
+    await page.goto(DECEMBER_2026);
+
+    await kpiCard(page, "Gastos").getByRole("link", { name: "Nuevo gasto" }).click();
+
+    await expect(page).toHaveURL(/\/expenses$/);
+  });
+});
