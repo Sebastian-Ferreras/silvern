@@ -41,6 +41,10 @@ const MONTH_NAMES = [
   "Diciembre",
 ] as const;
 
+export function formatMonthName(month: number): string {
+  return MONTH_NAMES[month - 1].toLocaleLowerCase("es");
+}
+
 export function formatMonthYear(date: Date): string {
   return `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
 }

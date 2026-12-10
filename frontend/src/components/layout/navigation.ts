@@ -1,4 +1,4 @@
-import { LayoutDashboard, Receipt, Tag, Wallet, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, Receipt, Tag, Target, Wallet, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon };
 export type NavGroup = { label: string; items: NavItem[] };
@@ -14,7 +14,13 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/incomes", label: "Ingresos", icon: Wallet },
     ],
   },
-  { label: "Organización", items: [{ href: "/categories", label: "Categorías", icon: Tag }] },
+  {
+    label: "Organización",
+    items: [
+      { href: "/categories", label: "Categorías", icon: Tag },
+      { href: "/budgets", label: "Presupuestos", icon: Target },
+    ],
+  },
 ];
 
 export const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((group) => group.items);
