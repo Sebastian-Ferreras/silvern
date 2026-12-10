@@ -30,7 +30,14 @@ const GRID_CLASS = "grid grid-cols-1 gap-4 min-[761px]:grid-cols-[repeat(auto-fi
 export function BudgetGrid() {
   const month = useBudgetMonth();
   const overview = useBudgetOverview(month.period);
-  const [statusFilter, setStatusFilter] = useState<BudgetStatusFilterValue>(ALL_BUDGET_STATUSES);
+  // El filtro recuerda el mes en que se eligio y en otro mes vuelve a Todos
+  const periodKey = month.period ? `${month.period.year}-${month.period.month}` : "";
+  const [chosenFilter, setChosenFilter] = useState<{ periodKey: string; value: BudgetStatusFilterValue }>({
+    periodKey,
+    value: ALL_BUDGET_STATUSES,
+  });
+  const statusFilter = chosenFilter.periodKey === periodKey ? chosenFilter.value : ALL_BUDGET_STATUSES;
+  const setStatusFilter = (value: BudgetStatusFilterValue) => setChosenFilter({ periodKey, value });
   const [notFoundOpen, setNotFoundOpen] = useState(false);
   const monthName = month.period ? formatMonthName(month.period.month) : "";
   const budgets = overview.status === "ready" ? overview.budgets : null;
