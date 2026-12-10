@@ -9,13 +9,12 @@ import { FormDialog } from "@/components/feedback/form-dialog";
 import { DateField } from "@/components/form/date-field";
 import { DescriptionField } from "@/components/form/description-field";
 import { FieldErrorSlot } from "@/components/form/field-error";
-import { FIELD_INPUT_CLASS } from "@/components/form/field-input";
 import { handleSaveError } from "@/components/form/handle-save-error";
 import { MoneyField } from "@/components/form/money-field";
 import { RecordFormDialog, type RecordFormSession } from "@/components/form/record-form-dialog";
+import { SelectField } from "@/components/form/select-field";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAllCategories } from "@/features/categories/use-all-categories";
 import { toAmountInput } from "@/lib/amount";
 
@@ -107,39 +106,21 @@ function ExpenseForm({ expense, today, onSaved, onNotFound }: ExpenseFormProps) 
         <DateField id="expense-date" label="Fecha" error={errors.date?.message} registration={register("date")} />
       </div>
 
-      <div className="grid gap-1.5">
-        <Label id="expense-category-label" className="text-[13px] font-medium">
-          Categoría
-        </Label>
-        <Controller
-          control={control}
-          name="categoryId"
-          render={({ field }) => (
-            <Select
-              items={categoryItems}
-              value={field.value || null}
-              onValueChange={(value) => field.onChange(value ?? "")}
-            >
-              <SelectTrigger
-                aria-labelledby="expense-category-label"
-                aria-invalid={errors.categoryId ? true : undefined}
-                aria-describedby={errors.categoryId ? "expense-category-error" : undefined}
-                className={`${FIELD_INPUT_CLASS} w-full`}
-              >
-                <SelectValue placeholder="Elige una categoría" />
-              </SelectTrigger>
-              <SelectContent alignItemWithTrigger={false}>
-                {categoryItems.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        />
-        <FieldErrorSlot id="expense-category-error" message={errors.categoryId?.message} />
-      </div>
+      <Controller
+        control={control}
+        name="categoryId"
+        render={({ field }) => (
+          <SelectField
+            id="expense-category"
+            label="Categoría"
+            placeholder="Elige una categoría"
+            items={categoryItems}
+            value={field.value}
+            onChange={field.onChange}
+            error={errors.categoryId?.message}
+          />
+        )}
+      />
 
       <div className="grid gap-1.5">
         <Label id="expense-method-label" className="text-[13px] font-medium">
