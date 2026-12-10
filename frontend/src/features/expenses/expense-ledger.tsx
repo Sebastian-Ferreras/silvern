@@ -82,6 +82,7 @@ function ExpenseLedgerContent({ onNotFound }: { onNotFound: () => void }) {
       filters={filters}
       activeCount={activeCount}
       hasInvalidRange={hasInvalidRange}
+      totalCount={data?.totalCount}
       onChange={updateFilters}
       onClear={clearFilters}
     />
