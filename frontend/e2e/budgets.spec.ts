@@ -237,6 +237,24 @@ test.describe("presupuestos, resumen y filtro por estado", () => {
     await expect(page.getByRole("article")).toHaveCount(4);
   });
 
+  test("cambiar de mes vuelve el filtro a todos", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const housing = await createCategory(request, session, "Vivienda");
+    const travel = await createCategory(request, session, "Viajes");
+    await createBudget(request, session, { categoryId: housing.id, year: 2026, month: 12, limitAmount: 18000 });
+    await createBudget(request, session, { categoryId: travel.id, year: 2027, month: 1, limitAmount: 6000 });
+
+    await page.goto(DECEMBER_2026);
+    await statusFilter(page).getByText("Excedidos").click();
+    await expect(page.getByRole("article")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Mes siguiente" }).click();
+
+    await expect(page.getByText("Enero 2027")).toBeVisible();
+    await expect(statusFilter(page).getByRole("radio", { name: /^Todos/ })).toBeChecked();
+    await expect(budgetCard(page, "Viajes")).toBeVisible();
+  });
+
   test("un estado sin presupuestos muestra el aviso y ver todos los recupera", async ({ page, request }) => {
     const session = await signInNewUser(page, request);
     const housing = await createCategory(request, session, "Vivienda");
