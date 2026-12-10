@@ -3,10 +3,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import { getBudgetUsage, type BudgetStatus } from "./budget-usage";
+import { FULL_PERCENT, getBudgetUsage, type BudgetStatus } from "./budget-usage";
 import type { BudgetOverviewItem } from "./use-budget-overview";
-
-const FULL_PERCENT = 100;
 
 const FILL_CLASSES: Record<BudgetStatus, string> = {
   ok: "bg-(--meter-ok)",
