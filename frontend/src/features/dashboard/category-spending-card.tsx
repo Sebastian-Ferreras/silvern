@@ -1,0 +1,60 @@
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { useId } from "react";
+
+import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { getCategoryTint } from "@/features/categories/category-tint";
+import type { CategorySummary } from "@/features/summary/api";
+import { formatMoney } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+import { CategorySpendingRow } from "./category-spending-row";
+import { EXPENSES_PATH } from "./paths";
+
+type CategorySpendingCardProps = {
+  categories: CategorySummary[];
+};
+
+export function CategorySpendingCard({ categories }: CategorySpendingCardProps) {
+  const titleId = useId();
+  const total = categories.reduce((sum, category) => sum + category.spent, 0);
+  const topSpent = Math.max(0, ...categories.map((category) => category.spent));
+  const countLabel = `${categories.length} ${categories.length === 1 ? "categoría" : "categorías"}`;
+
+  return (
+    <Card as="section" className="p-[18px] min-[761px]:px-6 min-[761px]:py-[22px]" aria-labelledby={titleId}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 id={titleId} className="text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+            Gasto por categoría
+          </h2>
+          <div className="mt-1.5 text-2xl font-semibold tracking-[-0.03em] tabular-nums">
+            {formatMoney(total)}{" "}
+            <span className="mt-0.5 block text-[13px] font-normal tracking-normal text-muted-foreground min-[761px]:mt-0 min-[761px]:inline">
+              en {countLabel}
+            </span>
+          </div>
+        </div>
+        <Link href={EXPENSES_PATH} className={cn(buttonVariants({ variant: "ghost" }), "px-3 text-[13px]")}>
+          Ver gastos
+          <ChevronRight aria-hidden />
+        </Link>
+      </div>
+      <div aria-hidden className="mt-[18px] mb-2 flex h-2.5 gap-[3px]">
+        {categories.map((category) => (
+          <i
+            key={category.categoryId}
+            className="block min-w-1 rounded-full"
+            style={{ flex: category.spent, background: getCategoryTint(category.categoryId) }}
+          />
+        ))}
+      </div>
+      <ul className="-mb-2 grid auto-rows-[64px]">
+        {categories.map((category) => (
+          <CategorySpendingRow key={category.categoryId} category={category} topSpent={topSpent} />
+        ))}
+      </ul>
+    </Card>
+  );
+}

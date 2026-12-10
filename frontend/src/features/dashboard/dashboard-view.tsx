@@ -11,12 +11,11 @@ import { formatMoney } from "@/lib/format";
 import { useMonthParam } from "@/lib/use-month-param";
 
 import { BalanceFoot } from "./balance-foot";
+import { CategorySpendingCard } from "./category-spending-card";
 import { DashboardSkeleton } from "./dashboard-skeleton";
 import { KPI_GRID_CLASS, KpiCard, type KpiTone } from "./kpi-card";
+import { EXPENSES_PATH, INCOMES_PATH } from "./paths";
 import { useMonthCounts, type MonthCounts } from "./use-month-counts";
-
-const INCOMES_PATH = "/incomes";
-const EXPENSES_PATH = "/expenses";
 
 const BALANCE_SIGNS: Record<KpiTone, "+" | "-" | undefined> = { positive: "+", negative: "-", neutral: undefined };
 
@@ -40,6 +39,9 @@ export function DashboardView() {
           />
         )}
       </div>
+      {summary.data && summary.data.categories.length > 0 && (
+        <CategorySpendingCard categories={summary.data.categories} />
+      )}
       {summary.isError && (
         <Card>
           <ErrorState what="el resumen del mes" onRetry={() => void summary.refetch()} />
