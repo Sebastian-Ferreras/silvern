@@ -1,9 +1,9 @@
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FULL_PERCENT, getBudgetUsage, type BudgetStatus } from "@/lib/budget-usage";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import { FULL_PERCENT, getBudgetUsage, type BudgetStatus } from "./budget-usage";
 import type { BudgetOverviewItem } from "./use-budget-overview";
 
 const FILL_CLASSES: Record<BudgetStatus, string> = {

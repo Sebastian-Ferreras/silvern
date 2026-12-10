@@ -18,11 +18,11 @@ import { useAllCategories } from "@/features/categories/use-all-categories";
 import { parseAmount, toAmountInput } from "@/lib/amount";
 import { isConflict } from "@/lib/api/problem";
 import { ApiRequestError } from "@/lib/api/request-error";
+import { WARNING_PERCENT } from "@/lib/budget-usage";
 import { formatMoney, formatMonthName, MONTH_NAMES, parseLocalDate } from "@/lib/format";
 import type { YearMonth } from "@/lib/use-current-month";
 
 import type { Budget } from "./api";
-import { WARNING_PERCENT } from "./budget-usage";
 import { budgetSchema, type BudgetValues } from "./schemas";
 import { useSaveBudget } from "./use-budget-mutations";
 

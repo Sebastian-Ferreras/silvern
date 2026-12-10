@@ -5,12 +5,12 @@ import { UsageRing } from "@/components/charts/usage-ring";
 import { EditRecordButton } from "@/components/ledger/edit-record-button";
 import { Card } from "@/components/ui/card";
 import { getCategoryTint } from "@/features/categories/category-tint";
+import { BUDGET_STATUS_LABELS, getBudgetUsage, type BudgetStatus } from "@/lib/budget-usage";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { BudgetDeleteButton } from "./budget-delete-button";
 import { BudgetFormDialog } from "./budget-form-dialog";
-import { BUDGET_STATUS_LABELS, getBudgetUsage, type BudgetStatus } from "./budget-usage";
 import type { BudgetOverviewItem } from "./use-budget-overview";
 
 const STATUS_BADGES: Record<BudgetStatus, { icon: LucideIcon; className: string }> = {
