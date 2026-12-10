@@ -355,3 +355,76 @@ test.describe("panel, presupuesto total", () => {
     await expect(page).toHaveURL(/\/budgets\?year=2026&month=12$/);
   });
 });
+
+async function expectNoHorizontalOverflow(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+test.describe("panel, mes sin movimientos", () => {
+  test("un usuario nuevo ve el mes vacio con los totales en cero", async ({ page, request }) => {
+    await signInNewUser(page, request);
+
+    await page.goto(DECEMBER_2026);
+
+    await expect(page.getByRole("heading", { name: "Todavía no hay movimientos en diciembre" })).toBeVisible();
+    await expect(kpiCard(page, "Ingresos")).toContainText("$0.00");
+    await expect(kpiCard(page, "Gastos")).toContainText("$0.00");
+    await expect(kpiCard(page, "Balance")).toContainText("$0.00");
+    await expect(categoryCard(page)).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Sin presupuestos este mes" })).toHaveCount(0);
+  });
+
+  test("registrar ingreso lleva a la pagina de ingresos", async ({ page, request }) => {
+    await signInNewUser(page, request);
+    await page.goto(DECEMBER_2026);
+
+    await page.getByRole("link", { name: "Registrar ingreso" }).click();
+
+    await expect(page).toHaveURL(/\/incomes$/);
+  });
+
+  test("registrar gasto lleva a la pagina de gastos", async ({ page, request }) => {
+    await signInNewUser(page, request);
+    await page.goto(DECEMBER_2026);
+
+    await page.getByRole("link", { name: "Registrar gasto" }).click();
+
+    await expect(page).toHaveURL(/\/expenses$/);
+  });
+});
+
+test.describe("panel, movil", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("con datos muestra selector, tarjetas y barras sin desborde horizontal", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await createIncome(request, session, { amount: 3000, date: "2026-12-01", source: "Salario" });
+    await seedCategory(request, session, { name: "Alimentación", spent: 900, limit: 600 });
+    await seedCategory(request, session, { name: "Transporte", spent: 300 });
+
+    await page.goto(DECEMBER_2026);
+
+    await expect(page.getByRole("button", { name: "Mes anterior" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Mes siguiente" })).toBeVisible();
+    for (const label of ["Ingresos", "Gastos", "Balance"] as const) await expect(kpiCard(page, label)).toBeVisible();
+    await expect(categoryCard(page)).toBeVisible();
+    await expect(categoryCard(page).locator("[aria-hidden] > i")).toHaveCount(2);
+    await expect(categoryRow(page, "Alimentación").locator("[aria-hidden] > div")).toBeVisible();
+    await expect(categoryRow(page, "Transporte").locator("[aria-hidden] > div")).toBeVisible();
+    await expect(budgetTotalCard(page)).toBeVisible();
+    await expect(page.getByRole("region", { name: "1 categoría excedida" })).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("el mes vacio muestra sus acciones sin desborde horizontal", async ({ page, request }) => {
+    await signInNewUser(page, request);
+
+    await page.goto(DECEMBER_2026);
+
+    await expect(page.getByRole("heading", { name: "Todavía no hay movimientos en diciembre" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Registrar ingreso" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Registrar gasto" })).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+  });
+});
