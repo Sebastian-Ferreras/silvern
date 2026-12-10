@@ -25,7 +25,7 @@ export function EmptyState({ icon: Icon, title, description, tone = "default", a
       </div>
       <h2 className="text-base font-semibold">{title}</h2>
       <p className="max-w-[380px] text-muted-foreground">{description}</p>
-      {actions ? <div className="mt-2 flex gap-2">{actions}</div> : null}
+      {actions ? <div className="mt-2 flex flex-wrap justify-center gap-2">{actions}</div> : null}
     </div>
   );
 }
