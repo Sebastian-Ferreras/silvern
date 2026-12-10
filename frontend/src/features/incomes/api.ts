@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/client";
+import type { DateRangeFilters } from "@/lib/filters/use-url-filters";
 
 export type Income = {
   id: number;
@@ -7,6 +8,10 @@ export type Income = {
   source: string;
   description: string | null;
 };
+
+export type IncomeFilters = DateRangeFilters;
+
+export const EMPTY_FILTERS: IncomeFilters = { from: "", to: "" };
 
 export type IncomePage = {
   items: Income[];
@@ -18,9 +23,16 @@ export type IncomePage = {
 export const INCOMES_QUERY_KEY = ["incomes"] as const;
 export const INCOMES_PAGE_SIZE = 10;
 
-export async function fetchIncomePage(page: number): Promise<IncomePage> {
+export async function fetchIncomePage(page: number, filters: IncomeFilters): Promise<IncomePage> {
   const { data, error } = await apiClient.GET("/api/incomes", {
-    params: { query: { Page: page, PageSize: INCOMES_PAGE_SIZE } },
+    params: {
+      query: {
+        Page: page,
+        PageSize: INCOMES_PAGE_SIZE,
+        From: filters.from || undefined,
+        To: filters.to || undefined,
+      },
+    },
   });
   if (error || !data) throw new Error("No se pudieron cargar los ingresos");
 
