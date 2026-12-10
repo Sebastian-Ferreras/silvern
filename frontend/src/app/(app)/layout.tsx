@@ -9,7 +9,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <AppSidebar />
       <div className="flex min-w-0 flex-col">
         <MobileHeader />
-        {children}
+        <main className="mx-auto grid w-full max-w-[1240px] flex-1 content-start gap-4 px-4 py-6 min-[761px]:gap-5 min-[761px]:px-[clamp(32px,4.5vw,72px)] min-[761px]:pt-[101px] min-[761px]:pb-12">
+          {children}
+        </main>
       </div>
     </div>
   );
