@@ -12,12 +12,13 @@ type FormDialogProps = {
   submitLabel: string;
   isSubmitting: boolean;
   onSubmit: FormEventHandler<HTMLFormElement>;
+  wide?: boolean;
   children: ReactNode;
 };
 
-export function FormDialog({ title, description, submitLabel, isSubmitting, onSubmit, children }: FormDialogProps) {
+export function FormDialog({ title, description, submitLabel, isSubmitting, onSubmit, wide, children }: FormDialogProps) {
   return (
-    <DialogShell>
+    <DialogShell wide={wide}>
       <form onSubmit={onSubmit} noValidate>
         <div className="px-6 pt-[22px] pb-1">
           <DialogTitle className="text-[17px] leading-normal font-semibold tracking-[-0.01em]">{title}</DialogTitle>

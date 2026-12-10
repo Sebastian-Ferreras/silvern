@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarX, Receipt, SearchX, X } from "lucide-react";
+import { CalendarX, Pencil, Receipt, SearchX, X } from "lucide-react";
 import { useState } from "react";
 
 import { EmptyState } from "@/components/feedback/empty-state";
@@ -16,6 +16,8 @@ import { formatMoney, formatShortDate } from "@/lib/format";
 import { EXPENSES_PAGE_SIZE, type Expense } from "./api";
 import { PAYMENT_METHODS } from "./payment-methods";
 import { ExpenseFilterBar } from "./expense-filters";
+import { ExpenseFormDialog } from "./expense-form-dialog";
+import { NewExpenseButton } from "./new-expense-button";
 import { useExpenseFilters } from "./use-expense-filters";
 import { useExpenses } from "./use-expenses";
 
@@ -33,6 +35,16 @@ function toLedgerRow(expense: Expense) {
     tagColor: getCategoryTint(expense.categoryId),
     amount: formatMoney(expense.amount, "-"),
     tone: "negative" as const,
+    actions: (
+      <ExpenseFormDialog
+        expense={expense}
+        trigger={
+          <Button variant="ghost" size="icon" aria-label={`Editar ${expense.description || NO_DESCRIPTION_LABEL}`} title="Editar">
+            <Pencil />
+          </Button>
+        }
+      />
+    ),
   };
 }
 
@@ -93,6 +105,7 @@ export function ExpenseLedger() {
           icon={Receipt}
           title="Todavía no registras gastos"
           description="Anota tu primer gasto para empezar a ver en qué se va tu dinero."
+          actions={<NewExpenseButton label="Registrar gasto" />}
         />
       </Card>
     );
