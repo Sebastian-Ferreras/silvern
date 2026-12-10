@@ -1,3 +1,5 @@
+export const NO_DESCRIPTION_LABEL = "Sin descripción";
+
 const MONTH_LABELS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"] as const;
 const MINUS_SIGN = "−";
 

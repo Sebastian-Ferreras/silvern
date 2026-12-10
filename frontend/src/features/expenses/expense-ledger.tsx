@@ -13,9 +13,9 @@ import { useListPage } from "@/components/ledger/use-list-page";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getCategoryTint } from "@/features/categories/category-tint";
-import { formatMoney, formatShortDate } from "@/lib/format";
+import { formatMoney, formatShortDate, NO_DESCRIPTION_LABEL } from "@/lib/format";
 
-import { EXPENSES_PAGE_SIZE, NO_DESCRIPTION_LABEL, type Expense } from "./api";
+import { EXPENSES_PAGE_SIZE, type Expense } from "./api";
 import { PAYMENT_METHODS } from "./payment-methods";
 import { ExpenseFilterBar } from "./expense-filters";
 import { ExpenseDeleteButton } from "./expense-delete-button";

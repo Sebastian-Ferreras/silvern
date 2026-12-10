@@ -8,9 +8,9 @@ import { ConfirmDialog } from "@/components/feedback/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { isNetworkError, isNotFound, OFFLINE_MESSAGE } from "@/lib/api/problem";
 import { ApiRequestError } from "@/lib/api/request-error";
-import { formatMoney, formatShortDate } from "@/lib/format";
+import { formatMoney, formatShortDate, NO_DESCRIPTION_LABEL } from "@/lib/format";
 
-import { NO_DESCRIPTION_LABEL, type Expense } from "./api";
+import type { Expense } from "./api";
 import { useDeleteExpense } from "./use-expense-mutations";
 
 type ExpenseDeleteButtonProps = {
