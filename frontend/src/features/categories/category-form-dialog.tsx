@@ -26,11 +26,18 @@ type CategoryFormDialogProps = {
 
 export function CategoryFormDialog({ trigger, category }: CategoryFormDialogProps) {
   const [open, setOpen] = useState(false);
+  // Cada apertura monta un formulario nuevo para que no conserve lo escrito antes
+  const [sessionKey, setSessionKey] = useState(0);
+
+  function handleOpenChange(next: boolean) {
+    if (next) setSessionKey((current) => current + 1);
+    setOpen(next);
+  }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger render={trigger} />
-      <CategoryForm category={category} onSaved={() => setOpen(false)} />
+      <CategoryForm key={sessionKey} category={category} onSaved={() => setOpen(false)} />
     </Dialog>
   );
 }
