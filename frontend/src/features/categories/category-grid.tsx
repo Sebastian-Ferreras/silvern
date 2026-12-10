@@ -7,6 +7,8 @@ import { ErrorState } from "@/components/feedback/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { CategoryTile } from "./category-tile";
+import { NewCategoryButton } from "./new-category-button";
+import { NewCategoryTile } from "./new-category-tile";
 import { useAllCategories } from "./use-all-categories";
 
 const SKELETON_TILES = 6;
@@ -47,6 +49,7 @@ export function CategoryGrid() {
           icon={Tag}
           title="Crea tu primera categoría"
           description="Necesitas al menos una categoría para registrar gastos y definir presupuestos."
+          actions={<NewCategoryButton />}
         />
       </div>
     );
@@ -57,6 +60,7 @@ export function CategoryGrid() {
       {data.map((category) => (
         <CategoryTile key={category.id} category={category} />
       ))}
+      <NewCategoryTile />
     </div>
   );
 }

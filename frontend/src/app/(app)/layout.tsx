@@ -4,6 +4,7 @@ import { AppSidebar } from "@/components/layout/app-sidebar";
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { PageFooter } from "@/components/layout/page-footer";
+import { Toaster } from "@/components/ui/sonner";
 import { SessionGuard } from "@/lib/auth/session-guard";
 import { QueryProvider } from "@/lib/query/query-provider";
 
@@ -22,6 +23,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </div>
           <MobileTabBar />
         </div>
+        <Toaster />
       </QueryProvider>
     </SessionGuard>
   );
