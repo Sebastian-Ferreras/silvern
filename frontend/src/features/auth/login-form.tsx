@@ -7,6 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
+import { FieldError } from "@/components/form/field-error";
+import { FIELD_INPUT_CLASS } from "@/components/form/field-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,7 +17,7 @@ import { fieldError, isNetworkError, readApiFailure } from "@/lib/api/problem";
 import { useSession } from "@/lib/auth/session-provider";
 import { EXPIRED_REASON } from "@/lib/auth/session-storage";
 import { AuthCard } from "./auth-card";
-import { AUTH_INPUT_CLASS, FieldError, PasswordInput } from "./auth-field";
+import { PasswordInput } from "./auth-field";
 import {
   errorNotice,
   FormNoticeAlert,
@@ -122,7 +124,7 @@ export function LoginForm() {
             type="email"
             autoComplete="email"
             placeholder="ejemplo@correo.com"
-            className={AUTH_INPUT_CLASS}
+            className={FIELD_INPUT_CLASS}
             aria-invalid={errors.email ? true : undefined}
             aria-describedby={errors.email ? "email-error" : undefined}
             {...register("email")}

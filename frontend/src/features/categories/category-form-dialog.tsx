@@ -6,10 +6,11 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { FormDialog } from "@/components/feedback/form-dialog";
+import { FieldError } from "@/components/form/field-error";
+import { FIELD_INPUT_CLASS } from "@/components/form/field-input";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AUTH_INPUT_CLASS, FieldError } from "@/features/auth/auth-field";
 import { fieldError, isConflict, isNetworkError, OFFLINE_MESSAGE } from "@/lib/api/problem";
 
 import type { Category } from "./api";
@@ -100,7 +101,7 @@ function CategoryForm({ category, onSaved }: { category?: Category; onSaved: () 
           autoComplete="off"
           autoFocus
           placeholder="Por ejemplo: Mascotas"
-          className={AUTH_INPUT_CLASS}
+          className={FIELD_INPUT_CLASS}
           aria-invalid={nameError ? true : undefined}
           aria-describedby={nameError ? NAME_ERROR_ID : undefined}
           {...register("name")}
