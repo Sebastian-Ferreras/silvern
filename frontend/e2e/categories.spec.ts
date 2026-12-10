@@ -127,3 +127,55 @@ test.describe("categorias, formulario", () => {
     await expect(page.getByText("Categoría actualizada")).toBeVisible();
   });
 });
+
+test.describe("categorias, eliminar", () => {
+  test("confirmar elimina la categoria y avisa", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await createCategory(request, session, "Educación");
+    await createCategory(request, session, "Ocio");
+    await page.goto("/categories");
+
+    await page.getByRole("button", { name: "Eliminar Educación" }).click();
+    const dialog = page.getByRole("dialog", { name: "¿Eliminar «Educación»?" });
+    await dialog.getByRole("button", { name: "Eliminar categoría" }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("article").getByRole("heading")).toHaveText(["Ocio"]);
+    await expect(page.getByText("Categoría eliminada")).toBeVisible();
+  });
+
+  test("cancelar conserva la categoria", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await createCategory(request, session, "Salud");
+    await page.goto("/categories");
+
+    await page.getByRole("button", { name: "Eliminar Salud" }).click();
+    const dialog = page.getByRole("dialog", { name: "¿Eliminar «Salud»?" });
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("article").getByRole("heading")).toHaveText(["Salud"]);
+  });
+
+  test("una categoria con gastos muestra el motivo y no se elimina", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const housing = await createCategory(request, session, "Vivienda");
+    await createExpense(request, session, {
+      categoryId: housing.id,
+      amount: 1200,
+      date: "2026-12-01",
+      description: "Alquiler",
+    });
+    await page.goto("/categories");
+
+    await page.getByRole("button", { name: "Eliminar Vivienda" }).click();
+    await page.getByRole("dialog", { name: "¿Eliminar «Vivienda»?" }).getByRole("button", { name: "Eliminar categoría" }).click();
+
+    const blocked = page.getByRole("dialog", { name: "No puedes eliminar «Vivienda»" });
+    await expect(blocked).toBeVisible();
+    await blocked.getByRole("button", { name: "Entendido" }).click();
+
+    await expect(blocked).toHaveCount(0);
+    await expect(page.getByRole("article").getByRole("heading")).toHaveText(["Vivienda"]);
+  });
+});
