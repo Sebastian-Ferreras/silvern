@@ -12,7 +12,7 @@ Registra gastos e ingresos, define presupuestos mensuales por categoría<br>y mi
 <br>
 
 [![CI](https://github.com/Sebastian-Ferreras/silvern/actions/workflows/ci.yml/badge.svg)](https://github.com/Sebastian-Ferreras/silvern/actions/workflows/ci.yml)
-![versión](https://img.shields.io/badge/versi%C3%B3n-1.0.0-10B981?style=flat-square&labelColor=0F172A)
+![version](https://img.shields.io/badge/versi%C3%B3n-1.0.0-10B981?style=flat-square&labelColor=0F172A)
 ![.NET](https://img.shields.io/badge/.NET-10-10B981?style=flat-square&labelColor=0F172A&logo=dotnet&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-10B981?style=flat-square&labelColor=0F172A&logo=nextdotjs&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-EF%20Core-10B981?style=flat-square&labelColor=0F172A&logo=sqlite&logoColor=white)
