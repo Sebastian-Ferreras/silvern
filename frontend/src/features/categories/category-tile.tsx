@@ -4,12 +4,14 @@ import type { CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatMoney } from "@/lib/format";
+import { formatCount, formatMoney } from "@/lib/format";
 
 import type { Category } from "./api";
 import { CategoryDeleteButton } from "./category-delete-button";
 import { CategoryFormDialog } from "./category-form-dialog";
 import { getCategoryTint } from "./category-tint";
+
+const EXPENSE_COUNT_LABEL = { one: "gasto", other: "gastos" };
 import type { CategoryStatsState } from "./use-category-stats";
 
 export function CategoryTile({ category, stats }: { category: Category; stats: CategoryStatsState }) {
@@ -58,7 +60,7 @@ function CategoryTileStats({ state }: { state: CategoryStatsState }) {
     <>
       <div className="grid gap-0.5 text-[13px] text-muted-foreground min-[761px]:flex min-[761px]:items-center min-[761px]:gap-[7px]">
         <span className="tabular-nums">
-          {count} {count === 1 ? "gasto" : "gastos"}
+          {formatCount(count, EXPENSE_COUNT_LABEL)}
         </span>
         <span aria-hidden className="hidden size-[3px] rounded-full bg-current opacity-60 min-[761px]:block" />
         <span className="tabular-nums">{formatMoney(spent)}</span>

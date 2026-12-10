@@ -1,5 +1,11 @@
 export const NO_DESCRIPTION_LABEL = "Sin descripción";
 
+export type CountLabel = { one: string; other: string };
+
+export function formatCount(count: number, label: CountLabel): string {
+  return `${count} ${count === 1 ? label.one : label.other}`;
+}
+
 const MONTH_LABELS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"] as const;
 const MINUS_SIGN = "−";
 

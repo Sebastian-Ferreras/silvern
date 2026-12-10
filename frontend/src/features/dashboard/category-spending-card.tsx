@@ -6,11 +6,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getCategoryTint } from "@/features/categories/category-tint";
 import type { CategorySummary } from "@/features/summary/api";
-import { formatMoney } from "@/lib/format";
+import { formatCount, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { CategorySpendingRow } from "./category-spending-row";
 import { EXPENSES_PATH } from "./paths";
+
+const CATEGORY_COUNT_LABEL = { one: "categoría", other: "categorías" };
 
 type CategorySpendingCardProps = {
   categories: CategorySummary[];
@@ -20,7 +22,6 @@ export function CategorySpendingCard({ categories }: CategorySpendingCardProps) 
   const titleId = useId();
   const total = categories.reduce((sum, category) => sum + category.spent, 0);
   const topSpent = Math.max(0, ...categories.map((category) => category.spent));
-  const countLabel = `${categories.length} ${categories.length === 1 ? "categoría" : "categorías"}`;
 
   return (
     <Card as="section" className="p-[18px] min-[761px]:px-6 min-[761px]:py-[22px]" aria-labelledby={titleId}>
@@ -32,7 +33,7 @@ export function CategorySpendingCard({ categories }: CategorySpendingCardProps) 
           <div className="mt-1.5 text-2xl font-semibold tracking-[-0.03em] tabular-nums">
             {formatMoney(total)}{" "}
             <span className="mt-0.5 block text-[13px] font-normal tracking-normal text-muted-foreground min-[761px]:mt-0 min-[761px]:inline">
-              en {countLabel}
+              en {formatCount(categories.length, CATEGORY_COUNT_LABEL)}
             </span>
           </div>
         </div>
