@@ -1,15 +1,31 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
 import { API_URL } from "./constants";
-import { createCategory, createExpense, createIncome, type TestSession } from "./fixtures/api";
+import { createBudget, createCategory, createExpense, createIncome, type TestSession } from "./fixtures/api";
 import { signInNewUser } from "./fixtures/session";
 
 const SUMMARY_API = /\/api\/summary/;
 const DECEMBER_2026 = "/?year=2026&month=12";
 const EMPTY_MONTH = "/?year=2030&month=1";
 
+type SummaryCategory = { categoryName: string; spent: number; budget: number | null; usedPercentage: number | null };
+
+type Summary = { totalIncomes: number; totalExpenses: number; balance: number; categories: SummaryCategory[] };
+
 function kpiCard(page: Page, label: "Ingresos" | "Gastos" | "Balance") {
   return page.getByRole("region", { name: label });
+}
+
+function categoryCard(page: Page) {
+  return page.getByRole("region", { name: "Gasto por categoría" });
+}
+
+function categoryRow(page: Page, name: string) {
+  return categoryCard(page).getByRole("listitem").filter({ hasText: name });
+}
+
+function formatMoney(amount: number) {
+  return `$${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 async function fetchSummary(request: APIRequestContext, session: TestSession, year: number, month: number) {
@@ -17,7 +33,21 @@ async function fetchSummary(request: APIRequestContext, session: TestSession, ye
     headers: { Authorization: `Bearer ${session.token}` },
   });
   expect(response.ok()).toBe(true);
-  return (await response.json()) as { totalIncomes: number; totalExpenses: number; balance: number };
+  return (await response.json()) as Summary;
+}
+
+async function seedCategory(
+  request: APIRequestContext,
+  session: TestSession,
+  { name, spent, limit }: { name: string; spent: number; limit?: number },
+) {
+  const category = await createCategory(request, session, name);
+  if (spent > 0) {
+    await createExpense(request, session, { categoryId: category.id, amount: spent, date: "2026-12-08", description: name });
+  }
+  if (limit !== undefined) {
+    await createBudget(request, session, { categoryId: category.id, year: 2026, month: 12, limitAmount: limit });
+  }
 }
 
 async function seedMonth(
@@ -160,6 +190,67 @@ test.describe("panel, conteos del mes", () => {
     await page.goto(DECEMBER_2026);
 
     await kpiCard(page, "Gastos").getByRole("link", { name: "Nuevo gasto" }).click();
+
+    await expect(page).toHaveURL(/\/expenses$/);
+  });
+});
+
+test.describe("panel, gasto por categoria", () => {
+  test("montos, limites y porcentajes son los del resumen de la API en su orden", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await seedCategory(request, session, { name: "Comida", spent: 450, limit: 600 });
+    await seedCategory(request, session, { name: "Transporte", spent: 900, limit: 1000 });
+    await seedCategory(request, session, { name: "Hogar", spent: 120 });
+    const { categories } = await fetchSummary(request, session, 2026, 12);
+    expect(categories.map((category) => category.categoryName)).toEqual(["Transporte", "Comida", "Hogar"]);
+
+    await page.goto(DECEMBER_2026);
+
+    await expect(categoryCard(page)).toContainText("$1,470.00");
+    await expect(categoryCard(page)).toContainText("en 3 categorías");
+    await expect(categoryCard(page).getByRole("listitem")).toHaveCount(categories.length);
+    for (const [index, category] of categories.entries()) {
+      const row = categoryCard(page).getByRole("listitem").nth(index);
+      await expect(row).toContainText(category.categoryName);
+      await expect(row).toContainText(formatMoney(category.spent));
+      if (category.budget !== null) {
+        await expect(row).toContainText(`/ ${formatMoney(category.budget)}`);
+        await expect(row).toContainText(`${Math.round(category.usedPercentage ?? 0)} %`);
+      }
+    }
+    await expect(categoryRow(page, "Transporte").getByText("90 %")).toHaveClass(/text-warning/);
+    await expect(categoryRow(page, "Comida").getByText("75 %")).not.toHaveClass(/text-warning|text-destructive/);
+  });
+
+  test("una categoria excedida se destaca en rojo", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await seedCategory(request, session, { name: "Ocio", spent: 650, limit: 500 });
+
+    await page.goto(DECEMBER_2026);
+
+    const row = categoryRow(page, "Ocio");
+    await expect(row).toContainText("$650.00 / $500.00");
+    await expect(row.getByText("130 %")).toHaveClass(/text-destructive/);
+  });
+
+  test("una categoria sin presupuesto muestra sin limite", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await seedCategory(request, session, { name: "Regalos", spent: 75 });
+
+    await page.goto(DECEMBER_2026);
+
+    const row = categoryRow(page, "Regalos");
+    await expect(row).toContainText("$75.00");
+    await expect(row).not.toContainText("/");
+    await expect(row.getByText("Sin límite")).toBeVisible();
+  });
+
+  test("ver gastos lleva a la pagina de gastos", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await seedCategory(request, session, { name: "Mascotas", spent: 60 });
+    await page.goto(DECEMBER_2026);
+
+    await categoryCard(page).getByRole("link", { name: "Ver gastos" }).click();
 
     await expect(page).toHaveURL(/\/expenses$/);
   });
