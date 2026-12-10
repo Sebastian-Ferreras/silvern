@@ -126,6 +126,42 @@ test.describe("categorias, formulario", () => {
     await expect(page.getByRole("article").getByRole("heading")).toHaveText(["Servicios del hogar"]);
     await expect(page.getByText("Categoría actualizada")).toBeVisible();
   });
+
+  test("reabrir nueva categoria tras crear o cancelar muestra el campo vacio", async ({ page, request }) => {
+    await signInNewUser(page, request);
+    await page.goto("/categories");
+    const newButton = page.getByRole("button", { name: "Nueva categoría" }).first();
+    const dialog = page.getByRole("dialog", { name: "Nueva categoría" });
+
+    await newButton.click();
+    await dialog.getByLabel("Nombre").fill("Mascotas");
+    await dialog.getByRole("button", { name: "Guardar categoría" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await newButton.click();
+    await expect(dialog.getByLabel("Nombre")).toHaveValue("");
+    await dialog.getByLabel("Nombre").fill("Borrador");
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await newButton.click();
+    await expect(dialog.getByLabel("Nombre")).toHaveValue("");
+  });
+
+  test("cancelar una edicion y reabrir muestra el nombre guardado", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await createCategory(request, session, "Servicios");
+    await page.goto("/categories");
+    const dialog = page.getByRole("dialog", { name: "Editar categoría" });
+
+    await page.getByRole("button", { name: "Editar Servicios" }).click();
+    await dialog.getByLabel("Nombre").fill("Cambio sin guardar");
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Editar Servicios" }).click();
+    await expect(dialog.getByLabel("Nombre")).toHaveValue("Servicios");
+  });
 });
 
 test.describe("categorias, eliminar", () => {
