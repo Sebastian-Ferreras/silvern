@@ -394,3 +394,54 @@ test.describe("presupuestos, formulario", () => {
     await expect(dialog.getByText("Ya existe un presupuesto para esa categoría en ese mes")).toBeVisible();
   });
 });
+
+test.describe("presupuestos, categorias sin limite", () => {
+  test("una categoria con gasto y sin presupuesto se muestra sin limite", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const housing = await createCategory(request, session, "Vivienda");
+    const leisure = await createCategory(request, session, "Ocio");
+    const travel = await createCategory(request, session, "Viajes");
+    await createBudget(request, session, { categoryId: housing.id, year: 2026, month: 12, limitAmount: 18000 });
+    await createExpense(request, session, { categoryId: leisure.id, amount: 300, date: "2026-12-04", description: "Cine" });
+    await createExpense(request, session, { categoryId: leisure.id, amount: 150, date: "2026-12-18", description: "Museo" });
+    await createExpense(request, session, { categoryId: travel.id, amount: 900, date: "2026-11-20", description: "Vuelo" });
+
+    await page.goto(DECEMBER_2026);
+
+    const card = budgetCard(page, "Ocio");
+    await expect(card.getByText("Sin límite")).toBeVisible();
+    await expect(card).toContainText("Llevas $450.00 gastado este mes sin un tope definido.");
+    await expect(page.getByRole("article").getByRole("heading")).toHaveText(["Vivienda", "Ocio"]);
+
+    const filter = page.getByRole("radiogroup", { name: "Filtrar por estado" });
+    await expect(filter).toHaveText(/Todos\s*2\s*En orden\s*1\s*Al límite\s*0\s*Excedidos\s*0/);
+    await filter.getByText("En orden").click();
+    await expect(page.getByRole("article").getByRole("heading")).toHaveText(["Vivienda"]);
+  });
+
+  test("fijar el limite abre el formulario con la categoria y la convierte en presupuesto", async ({
+    page,
+    request,
+  }) => {
+    const session = await signInNewUser(page, request);
+    const leisure = await createCategory(request, session, "Ocio");
+    await createCategory(request, session, "Transporte");
+    await createExpense(request, session, { categoryId: leisure.id, amount: 450, date: "2026-12-04", description: "Cine" });
+    await page.goto(DECEMBER_2026);
+
+    await budgetCard(page, "Ocio").getByRole("button", { name: "Fijar límite" }).click();
+    const dialog = page.getByRole("dialog", { name: "Nuevo presupuesto" });
+    await expect(dialog.getByRole("combobox", { name: "Categoría" })).toContainText("Ocio");
+    await expect(dialog.getByRole("combobox", { name: "Mes" })).toContainText("Diciembre");
+    await expect(dialog.getByLabel("Año")).toHaveValue("2026");
+    await dialog.getByLabel("Límite").fill("3000");
+    await dialog.getByRole("button", { name: "Guardar presupuesto" }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText("Ocio · $3,000.00 en diciembre")).toBeVisible();
+    const card = budgetCard(page, "Ocio");
+    await expect(card).toContainText("$450.00 de $3,000.00");
+    await expect(card.getByText("Sin límite")).toHaveCount(0);
+    await expect(card.getByText("15 %")).toBeVisible();
+  });
+});
