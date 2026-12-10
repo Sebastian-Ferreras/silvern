@@ -1,15 +1,15 @@
 "use client";
 
-import { Menu } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
 
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useSession } from "@/lib/auth/session-provider";
+import { SidebarAccount } from "./app-sidebar";
+import { UserAvatar } from "./user-avatar";
 
-import { SidebarContent } from "./app-sidebar";
-
+// El mockup solo muestra el avatar y desde el se llega al tema y al cierre de sesion
 export function MobileHeader() {
-  const [open, setOpen] = useState(false);
+  const { session } = useSession();
 
   return (
     <header className="sticky top-0 z-10 flex h-14 items-center justify-between bg-sidebar px-4 text-white min-[761px]:hidden">
@@ -21,17 +21,16 @@ export function MobileHeader() {
         priority
         className="h-[26px] w-auto"
       />
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger
-          aria-label="Abrir menú"
-          className="grid size-9 place-items-center rounded-md hover:bg-sidebar-accent"
-        >
-          <Menu aria-hidden className="size-5" />
+      <Sheet>
+        <SheetTrigger aria-label="Abrir menú de la cuenta" className="rounded-full">
+          <UserAvatar name={session?.user.name ?? ""} className="size-[30px] text-[11.5px]" />
         </SheetTrigger>
         <SheetContent side="right" showCloseButton={false} className="w-[280px] gap-0 border-sidebar-border bg-sidebar p-0">
-          <SheetTitle className="sr-only">Menú</SheetTitle>
-          <SheetDescription className="sr-only">Navegación principal</SheetDescription>
-          <SidebarContent onNavigate={() => setOpen(false)} />
+          <SheetTitle className="sr-only">Cuenta</SheetTitle>
+          <SheetDescription className="sr-only">Tema y cierre de sesión</SheetDescription>
+          <div className="flex h-full flex-col bg-sidebar px-3.5 py-5 text-sidebar-foreground">
+            <SidebarAccount />
+          </div>
         </SheetContent>
       </Sheet>
     </header>

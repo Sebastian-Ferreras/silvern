@@ -2,12 +2,13 @@ import type { ReactNode } from "react";
 
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { MobileHeader } from "@/components/layout/mobile-header";
+import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { SessionGuard } from "@/lib/auth/session-guard";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <SessionGuard>
-      <div className="grid min-h-screen grid-cols-1 min-[761px]:grid-cols-[248px_1fr]">
+      <div className="grid min-h-screen grid-cols-1 pb-[72px] min-[761px]:grid-cols-[248px_1fr] min-[761px]:pb-0">
         <AppSidebar />
         <div className="flex min-w-0 flex-col">
           <MobileHeader />
@@ -15,6 +16,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             {children}
           </main>
         </div>
+        <MobileTabBar />
       </div>
     </SessionGuard>
   );
