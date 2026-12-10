@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 
 import type { Category } from "./api";
+import { CategoryDeleteButton } from "./category-delete-button";
 import { CategoryFormDialog } from "./category-form-dialog";
 import { getCategoryTint } from "./category-tint";
 
@@ -17,14 +18,17 @@ export function CategoryTile({ category }: { category: Category }) {
         <span className="grid size-10 place-items-center rounded-xl border text-(--tint)">
           <Tag aria-hidden className="size-[19px]" />
         </span>
-        <CategoryFormDialog
-          category={category}
-          trigger={
-            <Button variant="ghost" size="icon" aria-label={`Editar ${category.name}`} title="Editar">
-              <Pencil />
-            </Button>
-          }
-        />
+        <div className="flex">
+          <CategoryFormDialog
+            category={category}
+            trigger={
+              <Button variant="ghost" size="icon" aria-label={`Editar ${category.name}`} title="Editar">
+                <Pencil />
+              </Button>
+            }
+          />
+          <CategoryDeleteButton category={category} />
+        </div>
       </div>
       <h2 className="text-base font-semibold tracking-[-0.01em]">{category.name}</h2>
     </article>
