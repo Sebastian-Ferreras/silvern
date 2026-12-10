@@ -1,10 +1,10 @@
-import { AlertCircle, Clock, WifiOff, type LucideIcon } from "lucide-react";
+import { AlertCircle, Clock, Lock, WifiOff, type LucideIcon } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 
 export type FormNotice = {
-  tone: "error" | "warning" | "success";
+  tone: "error" | "warning" | "success" | "info";
   icon: LucideIcon;
   title: string;
   description?: string;
@@ -30,6 +30,13 @@ export const UNEXPECTED_NOTICE: FormNotice = {
   title: "Ocurrió un error inesperado",
 };
 
+export const SESSION_EXPIRED_NOTICE: FormNotice = {
+  tone: "info",
+  icon: Lock,
+  title: "Tu sesión expiró",
+  description: "Inicia sesión otra vez para continuar donde estabas.",
+};
+
 export function errorNotice(title: string): FormNotice {
   return { tone: "error", icon: AlertCircle, title };
 }
@@ -38,6 +45,7 @@ const TONE_CLASS: Record<FormNotice["tone"], string> = {
   error: "border-destructive/30 bg-destructive-soft text-destructive",
   warning: "border-warning/30 bg-warning-soft text-warning",
   success: "border-positive/30 bg-positive-soft text-positive",
+  info: "border-info/30 bg-info-soft text-info",
 };
 
 export function FormNoticeAlert({ notice }: { notice: FormNotice }) {

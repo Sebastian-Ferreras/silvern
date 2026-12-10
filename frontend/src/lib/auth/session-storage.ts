@@ -48,6 +48,24 @@ export function clearSession() {
   notify();
 }
 
+export const LOGIN_PATH = "/login";
+export const EXPIRED_REASON = "expired";
+export const LOGIN_EXPIRED_PATH = `${LOGIN_PATH}?reason=${EXPIRED_REASON}`;
+
+let expiredPending = false;
+
+// La guardia lee la marca al ver la sesion vacia y asi hay una sola navegacion al login
+export function expireSession() {
+  expiredPending = true;
+  clearSession();
+}
+
+export function takeLoginPath(): string {
+  const path = expiredPending ? LOGIN_EXPIRED_PATH : LOGIN_PATH;
+  expiredPending = false;
+  return path;
+}
+
 // El evento storage solo avisa a las otras ventanas y las propias se notifican a mano
 export function subscribeToSession(listener: () => void): () => void {
   listeners.add(listener);

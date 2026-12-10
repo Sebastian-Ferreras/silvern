@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api/client";
 import { fieldError, isNetworkError, readApiFailure } from "@/lib/api/problem";
 import { useSession } from "@/lib/auth/session-provider";
+import { EXPIRED_REASON } from "@/lib/auth/session-storage";
 import { AuthCard } from "./auth-card";
 import { AUTH_INPUT_CLASS, FieldError, PasswordInput } from "./auth-field";
 import {
@@ -20,6 +21,7 @@ import {
   FormNoticeAlert,
   OFFLINE_NOTICE,
   RATE_LIMITED_NOTICE,
+  SESSION_EXPIRED_NOTICE,
   UNEXPECTED_NOTICE,
   type FormNotice,
 } from "./form-notice";
@@ -45,10 +47,12 @@ const REGISTERED_FLAG = "1";
 
 export function LoginForm() {
   const router = useRouter();
-  const accountCreated = useSearchParams().get("registered") === REGISTERED_FLAG;
+  const params = useSearchParams();
+  const accountCreated = params.get("registered") === REGISTERED_FLAG;
+  const sessionExpired = params.get("reason") === EXPIRED_REASON;
   const { setSession } = useSession();
   const [notice, setNotice] = useState<FormNotice | null>(
-    accountCreated ? ACCOUNT_CREATED_NOTICE : null,
+    accountCreated ? ACCOUNT_CREATED_NOTICE : sessionExpired ? SESSION_EXPIRED_NOTICE : null,
   );
 
   const {
