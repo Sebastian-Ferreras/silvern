@@ -25,4 +25,20 @@ test.describe("sesion", () => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/login$/);
   });
+
+  test("un token vencido lleva al login con el aviso de sesion expirada", async ({ page }) => {
+    const expiredSession = {
+      token: "token-vencido",
+      expiresAt: new Date(Date.now() - 60_000).toISOString(),
+      user: { id: 1, name: "Demo", email: "demo@silvern.test" },
+    };
+    await page.addInitScript((session) => {
+      window.localStorage.setItem("silvern.session", JSON.stringify(session));
+    }, expiredSession);
+
+    await page.goto("/");
+
+    await expect(page).toHaveURL(/\/login\?reason=expired$/);
+    await expect(page.getByText("Tu sesión expiró")).toBeVisible();
+  });
 });
