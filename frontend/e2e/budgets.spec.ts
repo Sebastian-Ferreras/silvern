@@ -445,3 +445,60 @@ test.describe("presupuestos, categorias sin limite", () => {
     await expect(card.getByText("15 %")).toBeVisible();
   });
 });
+
+test.describe("presupuestos, eliminar", () => {
+  test("confirmar elimina el presupuesto y sus gastos siguen", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const leisure = await createCategory(request, session, "Ocio");
+    const housing = await createCategory(request, session, "Vivienda");
+    await createBudget(request, session, { categoryId: leisure.id, year: 2026, month: 12, limitAmount: 3000 });
+    await createBudget(request, session, { categoryId: housing.id, year: 2026, month: 12, limitAmount: 18000 });
+    await createExpense(request, session, { categoryId: leisure.id, amount: 450, date: "2026-12-04", description: "Cine" });
+    await page.goto(DECEMBER_2026);
+
+    await page.getByRole("button", { name: "Eliminar presupuesto de Ocio" }).click();
+    const dialog = page.getByRole("dialog", { name: "¿Eliminar el presupuesto de Ocio?" });
+    await expect(
+      dialog.getByText("Se quitará el límite de $3,000.00 de diciembre 2026. Tus gastos no se borran."),
+    ).toBeVisible();
+    await dialog.getByRole("button", { name: "Eliminar presupuesto" }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText("Presupuesto eliminado")).toBeVisible();
+    const card = budgetCard(page, "Ocio");
+    await expect(card.getByText("Sin límite")).toBeVisible();
+    await expect(card).toContainText("Llevas $450.00 gastado este mes sin un tope definido.");
+    await expect(page.getByRole("region", { name: "Resumen de presupuestos" })).toContainText(
+      "de $18,000.00 presupuestados",
+    );
+
+    await page.goto("/expenses");
+    await expect(page.getByText("Cine")).toBeVisible();
+  });
+
+  test("eliminar el unico presupuesto de un mes sin gastos muestra el estado vacio", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const housing = await createCategory(request, session, "Vivienda");
+    await createBudget(request, session, { categoryId: housing.id, year: 2026, month: 12, limitAmount: 18000 });
+    await page.goto(DECEMBER_2026);
+
+    await page.getByRole("button", { name: "Eliminar presupuesto de Vivienda" }).click();
+    await page.getByRole("button", { name: "Eliminar presupuesto", exact: true }).click();
+
+    await expect(page.getByRole("heading", { name: "No hay presupuestos en diciembre" })).toBeVisible();
+  });
+
+  test("cancelar conserva el presupuesto", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const leisure = await createCategory(request, session, "Ocio");
+    await createBudget(request, session, { categoryId: leisure.id, year: 2026, month: 12, limitAmount: 3000 });
+    await page.goto(DECEMBER_2026);
+
+    await page.getByRole("button", { name: "Eliminar presupuesto de Ocio" }).click();
+    const dialog = page.getByRole("dialog", { name: "¿Eliminar el presupuesto de Ocio?" });
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(budgetCard(page, "Ocio")).toContainText("$0.00 de $3,000.00");
+  });
+});
