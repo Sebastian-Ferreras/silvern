@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { PAGE_ENTER_CLASS } from "@/components/layout/page-enter";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LOGIN_PATH } from "@/lib/auth/session-storage";
@@ -19,7 +20,7 @@ const SECTION_TITLE_CLASS = "text-[26px] font-semibold tracking-[-0.03em] min-[7
 export function WelcomeView() {
   return (
     // isolate deja el brillo de la vista previa sobre el fondo de la pagina y no detras de el
-    <div className="isolate flex-1 overflow-x-clip bg-background">
+    <div className={cn("isolate flex-1 overflow-x-clip bg-background", PAGE_ENTER_CLASS)}>
       <nav className={cn(SECTION_CLASS, "flex items-center justify-between gap-2 py-[22px]")}>
         <Image src="/brand/logo-horizontal.svg" alt="Silvern" width={122} height={40} priority className={cn(LOGO_CLASS, "dark:hidden")} />
         <Image
