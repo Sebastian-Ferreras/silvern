@@ -6,15 +6,17 @@ import { Controller, useForm, useWatch, type FieldPath } from "react-hook-form";
 import { toast } from "sonner";
 
 import { FormDialog } from "@/components/feedback/form-dialog";
-import { FieldError, FieldErrorSlot } from "@/components/form/field-error";
+import { DescriptionField } from "@/components/form/description-field";
+import { FieldErrorSlot } from "@/components/form/field-error";
 import { FIELD_INPUT_CLASS } from "@/components/form/field-input";
+import { MoneyField } from "@/components/form/money-field";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { useAllCategories } from "@/features/categories/use-all-categories";
+import { toAmountInput } from "@/lib/amount";
 import { fieldError, isNetworkError, isNotFound, OFFLINE_MESSAGE } from "@/lib/api/problem";
 import { toIsoDate } from "@/lib/format";
 
@@ -85,7 +87,7 @@ function ExpenseForm({ expense, today, onSaved, onNotFound }: ExpenseFormProps) 
   } = useForm<ExpenseValues>({
     resolver: zodResolver(expenseSchema),
     defaultValues: {
-      amount: expense ? expense.amount.toFixed(2) : "",
+      amount: expense ? toAmountInput(expense.amount) : "",
       date: expense?.date ?? today,
       categoryId: expense ? String(expense.categoryId) : "",
       paymentMethod: expense?.paymentMethod ?? "",
@@ -139,28 +141,13 @@ function ExpenseForm({ expense, today, onSaved, onNotFound }: ExpenseFormProps) 
       onSubmit={handleSubmit(onSubmit)}
     >
       <div className="grid gap-4 min-[480px]:grid-cols-2">
-        <div className="grid gap-1.5">
-          <Label htmlFor="expense-amount" className="text-[13px] font-medium">
-            Monto
-          </Label>
-          <div className="relative">
-            <span aria-hidden className="absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">
-              $
-            </span>
-            <Input
-              id="expense-amount"
-              inputMode="decimal"
-              autoComplete="off"
-              autoFocus
-              placeholder="0.00"
-              className={`${FIELD_INPUT_CLASS} pl-7`}
-              aria-invalid={errors.amount ? true : undefined}
-              aria-describedby={errors.amount ? "expense-amount-error" : undefined}
-              {...register("amount")}
-            />
-          </div>
-          <FieldErrorSlot id="expense-amount-error" message={errors.amount?.message} />
-        </div>
+        <MoneyField
+          id="expense-amount"
+          label="Monto"
+          autoFocus
+          error={errors.amount?.message}
+          registration={register("amount")}
+        />
         <div className="grid gap-1.5">
           <Label htmlFor="expense-date" className="text-[13px] font-medium">
             Fecha
@@ -233,26 +220,14 @@ function ExpenseForm({ expense, today, onSaved, onNotFound }: ExpenseFormProps) 
         <FieldErrorSlot id="expense-method-error" message={errors.paymentMethod?.message} />
       </div>
 
-      <div className="grid gap-1.5">
-        <Label htmlFor="expense-description" className="text-[13px] font-medium">
-          Descripción <span className="font-normal text-muted-foreground">(opcional)</span>
-        </Label>
-        <Textarea
-          id="expense-description"
-          placeholder="¿En qué lo gastaste?"
-          className="h-[76px] bg-card px-3 text-sm dark:bg-card"
-          aria-invalid={errors.description ? true : undefined}
-          aria-describedby={errors.description ? "expense-description-error" : undefined}
-          {...register("description")}
-        />
-        {errors.description ? (
-          <FieldError id="expense-description-error" message={errors.description.message} />
-        ) : (
-          <p className="text-right text-xs text-muted-foreground">
-            {descriptionLength}/{EXPENSE_DESCRIPTION_MAX_LENGTH}
-          </p>
-        )}
-      </div>
+      <DescriptionField
+        id="expense-description"
+        placeholder="¿En qué lo gastaste?"
+        length={descriptionLength}
+        maxLength={EXPENSE_DESCRIPTION_MAX_LENGTH}
+        error={errors.description?.message}
+        registration={register("description")}
+      />
     </FormDialog>
   );
 }

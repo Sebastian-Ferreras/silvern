@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { CATEGORIES_QUERY_KEY } from "@/features/categories/api";
+import { parseAmount } from "@/lib/amount";
 import { apiClient } from "@/lib/api/client";
 import { isNotFound, readApiFailure, type ApiFailure } from "@/lib/api/problem";
 import { SUMMARY_QUERY_KEY } from "@/lib/query/keys";
 
 import { EXPENSES_QUERY_KEY, type Expense } from "./api";
-import { isPaymentMethod, parseAmount, type ExpenseValues } from "./schemas";
+import { isPaymentMethod, type ExpenseValues } from "./schemas";
 
 export class ExpenseRequestError extends Error {
   constructor(readonly failure: ApiFailure) {
