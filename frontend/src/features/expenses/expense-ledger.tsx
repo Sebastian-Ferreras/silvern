@@ -1,6 +1,6 @@
 "use client";
 
-import { Receipt } from "lucide-react";
+import { CalendarX, Receipt, SearchX, X } from "lucide-react";
 import { useState } from "react";
 
 import { EmptyState } from "@/components/feedback/empty-state";
@@ -8,12 +8,15 @@ import { ErrorState } from "@/components/feedback/error-state";
 import { Ledger } from "@/components/ledger/ledger";
 import { LedgerSkeleton } from "@/components/ledger/ledger-skeleton";
 import { Pager } from "@/components/ledger/pager";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getCategoryTint } from "@/features/categories/category-tint";
 import { formatMoney, formatShortDate } from "@/lib/format";
 
 import { EXPENSES_PAGE_SIZE, type Expense } from "./api";
 import { PAYMENT_METHODS } from "./payment-methods";
+import { ExpenseFilterBar } from "./expense-filters";
+import { useExpenseFilters } from "./use-expense-filters";
 import { useExpenses } from "./use-expenses";
 
 const NO_DESCRIPTION_LABEL = "Sin descripción";
@@ -34,12 +37,41 @@ function toLedgerRow(expense: Expense) {
 }
 
 export function ExpenseLedger() {
-  const [page, setPage] = useState(1);
-  const { data, isPending, isError, refetch } = useExpenses(page);
+  const { filters, activeCount, hasInvalidRange, updateFilters, clearFilters } = useExpenseFilters();
+  const filtersKey = JSON.stringify(filters);
+  const [pageState, setPageState] = useState({ key: filtersKey, page: 1 });
+  // Al cambiar los filtros se vuelve a la primera pagina sin un efecto
+  const page = pageState.key === filtersKey ? pageState.page : 1;
+  const { data, isPending, isError, refetch } = useExpenses(page, filters, !hasInvalidRange);
+
+  const filterBar = (
+    <ExpenseFilterBar
+      filters={filters}
+      activeCount={activeCount}
+      hasInvalidRange={hasInvalidRange}
+      onChange={updateFilters}
+      onClear={clearFilters}
+    />
+  );
+
+  if (hasInvalidRange) {
+    return (
+      <Card className="overflow-hidden">
+        {filterBar}
+        <EmptyState
+          icon={CalendarX}
+          tone="neutral"
+          title="Revisa el rango de fechas"
+          description="La fecha inicial no puede ser posterior a la fecha final."
+        />
+      </Card>
+    );
+  }
 
   if (isPending) {
     return (
       <Card className="overflow-hidden">
+        {filterBar}
         <LedgerSkeleton rows={EXPENSES_PAGE_SIZE} />
       </Card>
     );
@@ -47,13 +79,14 @@ export function ExpenseLedger() {
 
   if (isError) {
     return (
-      <Card>
+      <Card className="overflow-hidden">
+        {filterBar}
         <ErrorState what="tus gastos" onRetry={() => void refetch()} />
       </Card>
     );
   }
 
-  if (data.totalCount === 0) {
+  if (data.totalCount === 0 && activeCount === 0) {
     return (
       <Card>
         <EmptyState
@@ -67,14 +100,32 @@ export function ExpenseLedger() {
 
   return (
     <Card className="overflow-hidden">
-      <Ledger tagHeading="Categoría" rows={data.items.map(toLedgerRow)} />
-      <Pager
-        page={data.page}
-        pageSize={EXPENSES_PAGE_SIZE}
-        totalCount={data.totalCount}
-        totalPages={data.totalPages}
-        onPageChange={setPage}
-      />
+      {filterBar}
+      {data.totalCount === 0 ? (
+        <EmptyState
+          icon={SearchX}
+          tone="neutral"
+          title="Ningún gasto coincide con los filtros"
+          description="Prueba con otro rango de fechas o quita algún filtro."
+          actions={
+            <Button variant="outline" onClick={clearFilters}>
+              <X data-icon="inline-start" />
+              Limpiar filtros
+            </Button>
+          }
+        />
+      ) : (
+        <>
+          <Ledger tagHeading="Categoría" rows={data.items.map(toLedgerRow)} />
+          <Pager
+            page={data.page}
+            pageSize={EXPENSES_PAGE_SIZE}
+            totalCount={data.totalCount}
+            totalPages={data.totalPages}
+            onPageChange={(next) => setPageState({ key: filtersKey, page: next })}
+          />
+        </>
+      )}
     </Card>
   );
 }
