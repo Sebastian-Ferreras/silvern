@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import {
+  clearSession,
   parseSession,
   readRawSession,
   saveSession,
@@ -20,6 +21,7 @@ type SessionContextValue = {
   session: Session | null;
   isReady: boolean;
   setSession: (session: Session) => void;
+  logout: () => void;
 };
 
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -36,7 +38,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const isReady = useSyncExternalStore(subscribeToReady, () => true, () => false);
   const session = useMemo(() => parseSession(raw), [raw]);
 
-  const value = useMemo(() => ({ session, isReady, setSession: saveSession }), [session, isReady]);
+  const value = useMemo(
+    () => ({ session, isReady, setSession: saveSession, logout: clearSession }),
+    [session, isReady],
+  );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

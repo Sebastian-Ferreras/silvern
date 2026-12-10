@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutDashboard, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, LogOut, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -27,7 +27,7 @@ function getInitials(name: string): string {
 
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const { session } = useSession();
+  const { session, logout } = useSession();
   const user = session?.user;
 
   return (
@@ -90,6 +90,15 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <b className="block truncate text-[13px] font-medium text-white">{user?.name}</b>
           <span className="block truncate text-xs text-sidebar-muted">{user?.email}</span>
         </div>
+        <button
+          type="button"
+          onClick={logout}
+          aria-label="Cerrar sesión"
+          title="Cerrar sesión"
+          className="grid size-8 flex-none place-items-center rounded-lg text-sidebar-muted hover:bg-sidebar-accent/60"
+        >
+          <LogOut aria-hidden className="size-[18px]" />
+        </button>
       </div>
     </div>
   );
