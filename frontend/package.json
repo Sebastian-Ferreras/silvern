@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings=0",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "api:generate": "openapi-typescript http://localhost:5052/swagger/v1/swagger.json -o src/lib/api/schema.d.ts",
     "test:e2e": "playwright test --config e2e/playwright.config.ts"
   },
