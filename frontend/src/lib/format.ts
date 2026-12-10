@@ -26,7 +26,7 @@ export function toIsoDate(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
-const MONTH_NAMES = [
+export const MONTH_NAMES = [
   "Enero",
   "Febrero",
   "Marzo",

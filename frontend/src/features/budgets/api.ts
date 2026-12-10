@@ -4,6 +4,8 @@ export type Budget = {
   id: number;
   categoryId: number;
   categoryName: string;
+  year: number;
+  month: number;
   limit: number;
 };
 
@@ -19,13 +21,19 @@ export async function fetchMonthBudgets(year: number, month: number): Promise<Bu
   if (error || !data) throw new Error("No se pudieron cargar los presupuestos");
 
   return (data.items ?? []).flatMap((item) =>
-    item.id === undefined || item.categoryId === undefined || item.limitAmount === undefined
+    item.id === undefined ||
+    item.categoryId === undefined ||
+    item.year === undefined ||
+    item.month === undefined ||
+    item.limitAmount === undefined
       ? []
       : [
           {
             id: item.id,
             categoryId: item.categoryId,
             categoryName: item.categoryName ?? "",
+            year: item.year,
+            month: item.month,
             limit: item.limitAmount,
           },
         ],

@@ -1,11 +1,13 @@
 import { Check, CircleAlert, TriangleAlert, type LucideIcon } from "lucide-react";
 
 import { UsageRing } from "@/components/charts/usage-ring";
+import { EditRecordButton } from "@/components/ledger/edit-record-button";
 import { Card } from "@/components/ui/card";
 import { getCategoryTint } from "@/features/categories/category-tint";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+import { BudgetFormDialog } from "./budget-form-dialog";
 import { BUDGET_STATUS_LABELS, getBudgetUsage, type BudgetStatus } from "./budget-usage";
 import type { BudgetOverviewItem } from "./use-budget-overview";
 
@@ -17,13 +19,18 @@ const STATUS_BADGES: Record<BudgetStatus, { icon: LucideIcon; className: string 
 
 export const BUDGET_CARD_CLASS = "grid gap-4 rounded-xl px-[22px] py-5";
 
-export function BudgetCard({ budget }: { budget: BudgetOverviewItem }) {
+type BudgetCardProps = {
+  budget: BudgetOverviewItem;
+  onNotFound: () => void;
+};
+
+export function BudgetCard({ budget, onNotFound }: BudgetCardProps) {
   const { percent, status } = getBudgetUsage(budget.spent, budget.limit);
   const remaining = budget.limit - budget.spent;
   const badge = STATUS_BADGES[status];
 
   return (
-    <Card as="article" className={BUDGET_CARD_CLASS} aria-label={budget.categoryName}>
+    <Card as="article" className={cn(BUDGET_CARD_CLASS, "group")} aria-label={budget.categoryName}>
       <div className="flex min-h-8 items-center gap-2.5">
         <span
           aria-hidden
@@ -31,6 +38,14 @@ export function BudgetCard({ budget }: { budget: BudgetOverviewItem }) {
           style={{ background: getCategoryTint(budget.categoryId) }}
         />
         <h2 className="min-w-0 flex-1 truncate font-medium">{budget.categoryName}</h2>
+        {/* En escritorio las acciones aparecen al pasar el puntero o al llegar con el teclado */}
+        <div className="flex transition-opacity min-[761px]:opacity-0 min-[761px]:group-focus-within:opacity-100 min-[761px]:group-hover:opacity-100">
+          <BudgetFormDialog
+            budget={budget}
+            onNotFound={onNotFound}
+            trigger={<EditRecordButton recordLabel={`presupuesto de ${budget.categoryName}`} />}
+          />
+        </div>
       </div>
       <div className="flex items-center gap-[18px]">
         <UsageRing percent={percent} tone={status} strokeWidth={12} className="size-[84px]">

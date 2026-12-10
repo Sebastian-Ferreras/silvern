@@ -4,7 +4,7 @@ export type BudgetStatus = UsageTone;
 
 export type BudgetUsage = { percent: number; status: BudgetStatus };
 
-const WARNING_PERCENT = 80;
+export const WARNING_PERCENT = 80;
 const FULL_PERCENT = 100;
 
 export const BUDGET_STATUS_LABELS: Record<BudgetStatus, string> = {

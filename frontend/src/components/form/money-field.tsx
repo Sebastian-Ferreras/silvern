@@ -1,6 +1,6 @@
 import type { UseFormRegisterReturn } from "react-hook-form";
 
-import { FieldErrorSlot } from "@/components/form/field-error";
+import { FieldError, FieldErrorSlot } from "@/components/form/field-error";
 import { FIELD_INPUT_CLASS } from "@/components/form/field-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,12 +9,14 @@ type MoneyFieldProps = {
   id: string;
   label: string;
   error?: string;
+  hint?: string;
   autoFocus?: boolean;
   registration: UseFormRegisterReturn;
 };
 
-export function MoneyField({ id, label, error, autoFocus, registration }: MoneyFieldProps) {
+export function MoneyField({ id, label, error, hint, autoFocus, registration }: MoneyFieldProps) {
   const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
 
   return (
     <div className="grid gap-1.5">
@@ -33,11 +35,19 @@ export function MoneyField({ id, label, error, autoFocus, registration }: MoneyF
           placeholder="0.00"
           className={`${FIELD_INPUT_CLASS} pl-7`}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errorId : undefined}
+          aria-describedby={error ? errorId : hint ? hintId : undefined}
           {...registration}
         />
       </div>
-      <FieldErrorSlot id={errorId} message={error} />
+      {!hint ? (
+        <FieldErrorSlot id={errorId} message={error} />
+      ) : error ? (
+        <FieldError id={errorId} message={error} />
+      ) : (
+        <p id={hintId} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

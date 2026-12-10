@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { EmptyState } from "@/components/feedback/empty-state";
 import { ErrorState } from "@/components/feedback/error-state";
+import { NotFoundDialog } from "@/components/feedback/not-found-dialog";
 import { MonthPicker } from "@/components/month-picker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -19,6 +20,7 @@ import {
   type BudgetStatusFilterValue,
 } from "./budget-status-filter";
 import { BudgetSummaryBar, BudgetSummaryBarSkeleton } from "./budget-summary-bar";
+import { NewBudgetButton } from "./new-budget-button";
 import { useBudgetMonth } from "./use-budget-month";
 import { useBudgetOverview, type BudgetOverview } from "./use-budget-overview";
 
@@ -29,6 +31,7 @@ export function BudgetGrid() {
   const month = useBudgetMonth();
   const overview = useBudgetOverview(month.period);
   const [statusFilter, setStatusFilter] = useState<BudgetStatusFilterValue>(ALL_BUDGET_STATUSES);
+  const [notFoundOpen, setNotFoundOpen] = useState(false);
   const monthName = month.period ? formatMonthName(month.period.month) : "";
   const budgets = overview.status === "ready" ? overview.budgets : null;
 
@@ -53,6 +56,14 @@ export function BudgetGrid() {
         monthName={monthName}
         statusFilter={statusFilter}
         onShowAll={() => setStatusFilter(ALL_BUDGET_STATUSES)}
+        onNotFound={() => setNotFoundOpen(true)}
+      />
+      {/* El aviso vive aqui y no en la tarjeta porque al refrescar la lista la tarjeta eliminada se desmonta */}
+      <NotFoundDialog
+        open={notFoundOpen}
+        onOpenChange={setNotFoundOpen}
+        title="Este presupuesto ya no existe"
+        description="Puede que lo hayas eliminado desde otra pestaña. Actualizamos la lista para que veas lo más reciente."
       />
     </>
   );
@@ -63,9 +74,10 @@ type BudgetGridContentProps = {
   monthName: string;
   statusFilter: BudgetStatusFilterValue;
   onShowAll: () => void;
+  onNotFound: () => void;
 };
 
-function BudgetGridContent({ overview, monthName, statusFilter, onShowAll }: BudgetGridContentProps) {
+function BudgetGridContent({ overview, monthName, statusFilter, onShowAll, onNotFound }: BudgetGridContentProps) {
   if (overview.status === "pending") {
     return (
       <div className={GRID_CLASS} aria-busy="true">
@@ -101,6 +113,7 @@ function BudgetGridContent({ overview, monthName, statusFilter, onShowAll }: Bud
           icon={Target}
           title={`No hay presupuestos en ${monthName}`}
           description="Ponle un límite a tus categorías y aquí verás cuánto llevas gastado de cada una."
+          actions={<NewBudgetButton label="Crear presupuesto" />}
         />
       </Card>
     );
@@ -128,7 +141,7 @@ function BudgetGridContent({ overview, monthName, statusFilter, onShowAll }: Bud
   return (
     <div className={GRID_CLASS}>
       {visibleBudgets.map((budget) => (
-        <BudgetCard key={budget.id} budget={budget} />
+        <BudgetCard key={budget.id} budget={budget} onNotFound={onNotFound} />
       ))}
     </div>
   );
