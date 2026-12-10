@@ -7,13 +7,14 @@ import { MonthPicker } from "@/components/month-picker";
 import { Card } from "@/components/ui/card";
 import type { MonthlySummary } from "@/features/summary/api";
 import { useMonthlySummary } from "@/features/summary/use-monthly-summary";
-import { formatCount, formatMoney } from "@/lib/format";
+import { formatCount, formatMoney, formatMonthName } from "@/lib/format";
 import { EXPENSES_PATH, INCOMES_PATH } from "@/lib/routes";
 import { useMonthParam } from "@/lib/use-month-param";
 
 import { BalanceFoot } from "./balance-foot";
 import { CategorySpendingCard } from "./category-spending-card";
 import { DASHBOARD_GRID_CLASS } from "./dashboard-card";
+import { DashboardEmpty } from "./dashboard-empty";
 import { DashboardGridSkeleton } from "./dashboard-grid-skeleton";
 import { DashboardSide } from "./dashboard-side";
 import { DashboardSkeleton } from "./dashboard-skeleton";
@@ -29,6 +30,7 @@ export function DashboardView() {
   const month = useMonthParam();
   const summary = useMonthlySummary(month.period);
   const counts = useMonthCounts(month.period);
+  const hasMovements = summary.data && (summary.data.totalIncomes > 0 || summary.data.totalExpenses > 0);
 
   return (
     <>
@@ -46,7 +48,8 @@ export function DashboardView() {
         )}
       </div>
       {summary.isPending && <DashboardGridSkeleton />}
-      {summary.data && summary.data.categories.length > 0 && month.period && (
+      {summary.data && !hasMovements && month.period && <DashboardEmpty monthName={formatMonthName(month.period.month)} />}
+      {hasMovements && summary.data.categories.length > 0 && month.period && (
         <div className={DASHBOARD_GRID_CLASS}>
           <CategorySpendingCard categories={summary.data.categories} />
           <DashboardSide categories={summary.data.categories} period={month.period} />
