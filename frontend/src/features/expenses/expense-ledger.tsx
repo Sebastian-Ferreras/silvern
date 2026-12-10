@@ -17,13 +17,14 @@ import { EXPENSES_PAGE_SIZE, type Expense } from "./api";
 import { PAYMENT_METHODS } from "./payment-methods";
 import { ExpenseFilterBar } from "./expense-filters";
 import { ExpenseFormDialog } from "./expense-form-dialog";
+import { ExpenseNotFoundDialog } from "./expense-not-found-dialog";
 import { NewExpenseButton } from "./new-expense-button";
 import { useExpenseFilters } from "./use-expense-filters";
 import { useExpenses } from "./use-expenses";
 
 const NO_DESCRIPTION_LABEL = "Sin descripción";
 
-function toLedgerRow(expense: Expense) {
+function toLedgerRow(expense: Expense, onNotFound: () => void) {
   const method = PAYMENT_METHODS[expense.paymentMethod];
 
   return {
@@ -38,6 +39,7 @@ function toLedgerRow(expense: Expense) {
     actions: (
       <ExpenseFormDialog
         expense={expense}
+        onNotFound={onNotFound}
         trigger={
           <Button variant="ghost" size="icon" aria-label={`Editar ${expense.description || NO_DESCRIPTION_LABEL}`} title="Editar">
             <Pencil />
@@ -48,7 +50,19 @@ function toLedgerRow(expense: Expense) {
   };
 }
 
+// El aviso vive aqui y no en la fila porque al refrescar la lista la fila del gasto eliminado se desmonta
 export function ExpenseLedger() {
+  const [notFoundOpen, setNotFoundOpen] = useState(false);
+
+  return (
+    <>
+      <ExpenseLedgerContent onNotFound={() => setNotFoundOpen(true)} />
+      <ExpenseNotFoundDialog open={notFoundOpen} onOpenChange={setNotFoundOpen} />
+    </>
+  );
+}
+
+function ExpenseLedgerContent({ onNotFound }: { onNotFound: () => void }) {
   const { filters, activeCount, hasInvalidRange, updateFilters, clearFilters } = useExpenseFilters();
   const filtersKey = JSON.stringify(filters);
   const [pageState, setPageState] = useState({ key: filtersKey, page: 1 });
@@ -129,7 +143,7 @@ export function ExpenseLedger() {
         />
       ) : (
         <>
-          <Ledger tagHeading="Categoría" rows={data.items.map(toLedgerRow)} />
+          <Ledger tagHeading="Categoría" rows={data.items.map((expense) => toLedgerRow(expense, onNotFound))} />
           <Pager
             page={data.page}
             pageSize={EXPENSES_PAGE_SIZE}

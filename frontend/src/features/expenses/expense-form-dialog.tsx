@@ -1,17 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { SearchX } from "lucide-react";
 import { useState, type ReactElement } from "react";
 import { Controller, useForm, useWatch, type FieldPath } from "react-hook-form";
 import { toast } from "sonner";
 
 import { FormDialog } from "@/components/feedback/form-dialog";
-import { MessageDialog } from "@/components/feedback/message-dialog";
 import { FieldError } from "@/components/form/field-error";
 import { FIELD_INPUT_CLASS } from "@/components/form/field-input";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
@@ -36,11 +33,11 @@ const PAYMENT_OPTIONS = Object.entries(PAYMENT_METHODS).map(([value, { label, ic
 type ExpenseFormDialogProps = {
   trigger: ReactElement;
   expense?: Expense;
+  onNotFound?: () => void;
 };
 
-export function ExpenseFormDialog({ trigger, expense }: ExpenseFormDialogProps) {
+export function ExpenseFormDialog({ trigger, expense, onNotFound }: ExpenseFormDialogProps) {
   const [open, setOpen] = useState(false);
-  const [notFoundOpen, setNotFoundOpen] = useState(false);
   // Cada apertura monta un formulario nuevo para que no conserve lo escrito antes
   // La fecha de hoy se toma al abrir porque new Date() no puede evaluarse durante el prerender
   const [session, setSession] = useState<{ key: number; today: string } | null>(null);
@@ -51,33 +48,21 @@ export function ExpenseFormDialog({ trigger, expense }: ExpenseFormDialogProps) 
   }
 
   return (
-    <>
-      <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogTrigger render={trigger} />
-        {session && (
-          <ExpenseForm
-            key={session.key}
-            expense={expense}
-            today={session.today}
-            onSaved={() => setOpen(false)}
-            onNotFound={() => {
-              setOpen(false);
-              setNotFoundOpen(true);
-            }}
-          />
-        )}
-      </Dialog>
-      <MessageDialog
-        open={notFoundOpen}
-        onOpenChange={setNotFoundOpen}
-        icon={SearchX}
-        tone="warning"
-        title="Este gasto ya no existe"
-        description="Puede que lo hayas eliminado desde otra pestaña. Actualizamos la lista para que veas lo más reciente."
-      >
-        <DialogClose render={<Button type="button" />}>Entendido</DialogClose>
-      </MessageDialog>
-    </>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger render={trigger} />
+      {session && (
+        <ExpenseForm
+          key={session.key}
+          expense={expense}
+          today={session.today}
+          onSaved={() => setOpen(false)}
+          onNotFound={() => {
+            setOpen(false);
+            onNotFound?.();
+          }}
+        />
+      )}
+    </Dialog>
   );
 }
 
