@@ -38,7 +38,7 @@ export function BudgetCard({ budget, onNotFound }: BudgetCardProps) {
           style={{ background: getCategoryTint(budget.categoryId) }}
         />
         <h2 className="min-w-0 flex-1 truncate font-medium">{budget.categoryName}</h2>
-        {/* En escritorio las acciones aparecen al pasar el puntero o al llegar con el teclado */}
+        {/* focus-within las muestra tambien a quien llega con el teclado */}
         <div className="flex transition-opacity min-[761px]:opacity-0 min-[761px]:group-focus-within:opacity-100 min-[761px]:group-hover:opacity-100">
           <BudgetFormDialog
             budget={budget}
