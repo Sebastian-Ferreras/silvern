@@ -1,10 +1,11 @@
 import { NewRecordButton } from "@/components/ledger/new-record-button";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { formatMoney } from "@/lib/format";
 import type { YearMonth } from "@/lib/use-current-month";
 import { cn } from "@/lib/utils";
 
-import { BUDGET_BADGE_CLASS, BUDGET_CARD_CLASS, BudgetCardHeading } from "./budget-card";
+import { BUDGET_CARD_CLASS, BudgetCardHeading } from "./budget-card";
 import { BudgetFormDialog } from "./budget-form-dialog";
 import type { UnbudgetedCategory } from "./use-budget-overview";
 
@@ -21,7 +22,7 @@ export function BudgetNoLimitCard({ category, period }: BudgetNoLimitCardProps) 
       aria-label={category.categoryName}
     >
       <BudgetCardHeading categoryId={category.categoryId} categoryName={category.categoryName}>
-        <span className={cn(BUDGET_BADGE_CLASS, "border text-muted-foreground")}>Sin límite</span>
+        <Badge className="border text-muted-foreground">Sin límite</Badge>
       </BudgetCardHeading>
       <p className="text-[13px] text-muted-foreground">
         Llevas <b className="font-semibold text-foreground tabular-nums">{formatMoney(category.spent)}</b> gastado este

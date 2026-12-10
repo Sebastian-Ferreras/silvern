@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { UsageRing } from "@/components/charts/usage-ring";
 import { EditRecordButton } from "@/components/ledger/edit-record-button";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { getCategoryTint } from "@/features/categories/category-tint";
 import { BUDGET_STATUS_LABELS, getBudgetUsage, type BudgetStatus } from "@/lib/budget-usage";
@@ -20,8 +21,6 @@ const STATUS_BADGES: Record<BudgetStatus, { icon: LucideIcon; className: string 
 };
 
 export const BUDGET_CARD_CLASS = "grid gap-4 rounded-xl px-[22px] py-5";
-export const BUDGET_BADGE_CLASS =
-  "inline-flex h-[22px] items-center gap-[5px] rounded-full px-2 text-xs font-medium whitespace-nowrap";
 
 type BudgetCardHeadingProps = {
   categoryId: number;
@@ -78,10 +77,10 @@ export function BudgetCard({ budget, onNotFound }: BudgetCardProps) {
           <b className="font-semibold text-foreground tabular-nums">{formatMoney(budget.spent)}</b> de{" "}
           <span className="tabular-nums">{formatMoney(budget.limit)}</span>
         </span>
-        <span className={cn(BUDGET_BADGE_CLASS, badge.className)}>
+        <Badge className={badge.className}>
           <badge.icon aria-hidden className="size-[13px]" />
           {BUDGET_STATUS_LABELS[status]}
-        </span>
+        </Badge>
       </div>
     </Card>
   );
