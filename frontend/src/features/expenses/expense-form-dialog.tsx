@@ -1,25 +1,23 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState, type ReactElement } from "react";
+import type { ReactElement } from "react";
 import { Controller, useForm, useWatch, type FieldPath } from "react-hook-form";
 import { toast } from "sonner";
 
 import { FormDialog } from "@/components/feedback/form-dialog";
+import { DateField } from "@/components/form/date-field";
 import { DescriptionField } from "@/components/form/description-field";
 import { FieldErrorSlot } from "@/components/form/field-error";
 import { FIELD_INPUT_CLASS } from "@/components/form/field-input";
+import { handleSaveError } from "@/components/form/handle-save-error";
 import { MoneyField } from "@/components/form/money-field";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { RecordFormDialog, type RecordFormSession } from "@/components/form/record-form-dialog";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAllCategories } from "@/features/categories/use-all-categories";
 import { toAmountInput } from "@/lib/amount";
-import { fieldError, isNetworkError, isNotFound, OFFLINE_MESSAGE } from "@/lib/api/problem";
-import { ApiRequestError } from "@/lib/api/request-error";
-import { toIsoDate } from "@/lib/format";
 
 import type { Expense } from "./api";
 import { PAYMENT_METHODS, type PaymentMethod } from "./payment-methods";
@@ -27,6 +25,7 @@ import { EXPENSE_DESCRIPTION_MAX_LENGTH, expenseSchema, isPaymentMethod, type Ex
 import { useSaveExpense } from "./use-expense-mutations";
 
 const FIELD_NAMES: FieldPath<ExpenseValues>[] = ["amount", "date", "categoryId", "paymentMethod", "description"];
+const SAVE_ERROR_TITLE = "No pudimos guardar el gasto";
 const PAYMENT_OPTIONS = Object.entries(PAYMENT_METHODS).map(([value, { label, icon }]) => ({
   value: value as PaymentMethod,
   label,
@@ -40,41 +39,16 @@ type ExpenseFormDialogProps = {
 };
 
 export function ExpenseFormDialog({ trigger, expense, onNotFound }: ExpenseFormDialogProps) {
-  const [open, setOpen] = useState(false);
-  // Cada apertura monta un formulario nuevo para que no conserve lo escrito antes
-  // La fecha de hoy se toma al abrir porque new Date() no puede evaluarse durante el prerender
-  const [session, setSession] = useState<{ key: number; today: string } | null>(null);
-
-  function handleOpenChange(next: boolean) {
-    if (next) setSession((current) => ({ key: (current?.key ?? 0) + 1, today: toIsoDate(new Date()) }));
-    setOpen(next);
-  }
-
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger render={trigger} />
-      {session && (
-        <ExpenseForm
-          key={session.key}
-          expense={expense}
-          today={session.today}
-          onSaved={() => setOpen(false)}
-          onNotFound={() => {
-            setOpen(false);
-            onNotFound?.();
-          }}
-        />
-      )}
-    </Dialog>
+    <RecordFormDialog
+      trigger={trigger}
+      onNotFound={onNotFound}
+      renderForm={(session) => <ExpenseForm expense={expense} {...session} />}
+    />
   );
 }
 
-type ExpenseFormProps = {
-  expense?: Expense;
-  today: string;
-  onSaved: () => void;
-  onNotFound: () => void;
-};
+type ExpenseFormProps = RecordFormSession & { expense?: Expense };
 
 function ExpenseForm({ expense, today, onSaved, onNotFound }: ExpenseFormProps) {
   const { mutateAsync } = useSaveExpense(expense);
@@ -100,26 +74,7 @@ function ExpenseForm({ expense, today, onSaved, onNotFound }: ExpenseFormProps) 
     try {
       await mutateAsync(values);
     } catch (error) {
-      if (!(error instanceof ApiRequestError)) {
-        toast.error("No pudimos guardar el gasto", {
-          description: isNetworkError(error) ? OFFLINE_MESSAGE : undefined,
-        });
-        return;
-      }
-
-      const { failure } = error;
-      if (isNotFound(failure)) {
-        onNotFound();
-        return;
-      }
-
-      if (failure.kind === "validation") {
-        const matched = FIELD_NAMES.filter((name) => fieldError(failure.fieldErrors, name));
-        for (const name of matched) setError(name, { message: fieldError(failure.fieldErrors, name) });
-        if (matched.length === 0) toast.error("No pudimos guardar el gasto", { description: failure.message });
-      } else {
-        toast.error("No pudimos guardar el gasto", { description: failure.message });
-      }
+      handleSaveError(error, { title: SAVE_ERROR_TITLE, fieldNames: FIELD_NAMES, setError, onNotFound });
       return;
     }
 
@@ -149,20 +104,7 @@ function ExpenseForm({ expense, today, onSaved, onNotFound }: ExpenseFormProps) 
           error={errors.amount?.message}
           registration={register("amount")}
         />
-        <div className="grid gap-1.5">
-          <Label htmlFor="expense-date" className="text-[13px] font-medium">
-            Fecha
-          </Label>
-          <Input
-            id="expense-date"
-            type="date"
-            className={FIELD_INPUT_CLASS}
-            aria-invalid={errors.date ? true : undefined}
-            aria-describedby={errors.date ? "expense-date-error" : undefined}
-            {...register("date")}
-          />
-          <FieldErrorSlot id="expense-date-error" message={errors.date?.message} />
-        </div>
+        <DateField id="expense-date" label="Fecha" error={errors.date?.message} registration={register("date")} />
       </div>
 
       <div className="grid gap-1.5">

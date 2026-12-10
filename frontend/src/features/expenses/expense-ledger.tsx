@@ -1,13 +1,13 @@
 "use client";
 
-import { Pencil, Receipt } from "lucide-react";
+import { Receipt } from "lucide-react";
 import { useState } from "react";
 
 import { EmptyState } from "@/components/feedback/empty-state";
 import { NotFoundDialog } from "@/components/feedback/not-found-dialog";
+import { EditRecordButton } from "@/components/ledger/edit-record-button";
 import { FilteredLedger } from "@/components/ledger/filtered-ledger";
 import { useListPage } from "@/components/ledger/use-list-page";
-import { Button } from "@/components/ui/button";
 import { getCategoryTint } from "@/features/categories/category-tint";
 import { formatMoney, formatShortDate, NO_DESCRIPTION_LABEL } from "@/lib/format";
 
@@ -37,11 +37,7 @@ function toLedgerRow(expense: Expense, onNotFound: () => void) {
         <ExpenseFormDialog
           expense={expense}
           onNotFound={onNotFound}
-          trigger={
-            <Button variant="ghost" size="icon" aria-label={`Editar ${expense.description || NO_DESCRIPTION_LABEL}`} title="Editar">
-              <Pencil />
-            </Button>
-          }
+          trigger={<EditRecordButton recordLabel={expense.description || NO_DESCRIPTION_LABEL} />}
         />
         <ExpenseDeleteButton expense={expense} onNotFound={onNotFound} />
       </>

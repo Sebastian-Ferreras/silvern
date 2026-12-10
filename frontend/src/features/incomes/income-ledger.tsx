@@ -1,13 +1,13 @@
 "use client";
 
-import { Pencil, Wallet } from "lucide-react";
+import { Wallet } from "lucide-react";
 import { useState } from "react";
 
 import { EmptyState } from "@/components/feedback/empty-state";
 import { NotFoundDialog } from "@/components/feedback/not-found-dialog";
+import { EditRecordButton } from "@/components/ledger/edit-record-button";
 import { FilteredLedger } from "@/components/ledger/filtered-ledger";
 import { useListPage } from "@/components/ledger/use-list-page";
-import { Button } from "@/components/ui/button";
 import { formatMoney, formatShortDate, NO_DESCRIPTION_LABEL } from "@/lib/format";
 import { getTextTint } from "@/lib/tints";
 
@@ -36,11 +36,7 @@ function toLedgerRow(income: Income, onNotFound: () => void) {
         <IncomeFormDialog
           income={income}
           onNotFound={onNotFound}
-          trigger={
-            <Button variant="ghost" size="icon" aria-label={`Editar ${title}`} title="Editar">
-              <Pencil />
-            </Button>
-          }
+          trigger={<EditRecordButton recordLabel={title} />}
         />
         <IncomeDeleteButton income={income} onNotFound={onNotFound} />
       </>
