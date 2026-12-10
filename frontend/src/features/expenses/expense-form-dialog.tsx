@@ -6,7 +6,7 @@ import { Controller, useForm, useWatch, type FieldPath } from "react-hook-form";
 import { toast } from "sonner";
 
 import { FormDialog } from "@/components/feedback/form-dialog";
-import { FieldError } from "@/components/form/field-error";
+import { FieldError, FieldErrorSlot } from "@/components/form/field-error";
 import { FIELD_INPUT_CLASS } from "@/components/form/field-input";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -159,7 +159,7 @@ function ExpenseForm({ expense, today, onSaved, onNotFound }: ExpenseFormProps) 
               {...register("amount")}
             />
           </div>
-          <FieldError id="expense-amount-error" message={errors.amount?.message} />
+          <FieldErrorSlot id="expense-amount-error" message={errors.amount?.message} />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="expense-date" className="text-[13px] font-medium">
@@ -173,7 +173,7 @@ function ExpenseForm({ expense, today, onSaved, onNotFound }: ExpenseFormProps) 
             aria-describedby={errors.date ? "expense-date-error" : undefined}
             {...register("date")}
           />
-          <FieldError id="expense-date-error" message={errors.date?.message} />
+          <FieldErrorSlot id="expense-date-error" message={errors.date?.message} />
         </div>
       </div>
 
@@ -208,7 +208,7 @@ function ExpenseForm({ expense, today, onSaved, onNotFound }: ExpenseFormProps) 
             </Select>
           )}
         />
-        <FieldError id="expense-category-error" message={errors.categoryId?.message} />
+        <FieldErrorSlot id="expense-category-error" message={errors.categoryId?.message} />
       </div>
 
       <div className="grid gap-1.5">
@@ -230,7 +230,7 @@ function ExpenseForm({ expense, today, onSaved, onNotFound }: ExpenseFormProps) 
             />
           )}
         />
-        <FieldError id="expense-method-error" message={errors.paymentMethod?.message} />
+        <FieldErrorSlot id="expense-method-error" message={errors.paymentMethod?.message} />
       </div>
 
       <div className="grid gap-1.5">

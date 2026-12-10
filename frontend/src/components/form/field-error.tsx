@@ -13,3 +13,12 @@ export function FieldError({ id, message, children }: { id: string; message?: st
     </p>
   );
 }
+
+// Reserva la altura de una linea para que mostrar o quitar el error no mueva el resto del formulario
+export function FieldErrorSlot(props: { id: string; message?: string }) {
+  return (
+    <div className="min-h-[19px]">
+      <FieldError {...props} />
+    </div>
+  );
+}
