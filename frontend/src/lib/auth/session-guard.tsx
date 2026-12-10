@@ -40,8 +40,12 @@ export function SessionGuard({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [session]);
 
-  // Antes de conocer la sesion se pinta la estructura estatica, porque Next 16 exige que el segmento se renderice en el servidor
   if (isReady && session === null) return null;
 
-  return <>{children}</>;
+  // Next 16 exige renderizar el segmento en el servidor y por eso se oculta en vez de omitirse hasta leer la sesion
+  return (
+    <div className="contents" hidden={!isReady}>
+      {children}
+    </div>
+  );
 }
