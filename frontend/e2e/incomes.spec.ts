@@ -1,11 +1,22 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
-import { createIncome, deleteIncome } from "./fixtures/api";
+import { createIncome, deleteIncome, type TestSession } from "./fixtures/api";
 import { signInNewUser } from "./fixtures/session";
 
 const INCOMES_API = /\/api\/incomes/;
 const PAGE_SIZE = 10;
 const TOTAL_INCOMES = PAGE_SIZE + 1;
+
+async function seedNumberedIncomes(request: APIRequestContext, session: TestSession) {
+  for (let day = 1; day <= TOTAL_INCOMES; day++) {
+    await createIncome(request, session, {
+      amount: 1000 + day,
+      date: `2026-12-${String(day).padStart(2, "0")}`,
+      source: "Salario",
+      description: `Ingreso ${day}`,
+    });
+  }
+}
 
 test.describe("ingresos, lista", () => {
   test("cada fila muestra fecha, descripcion, fuente y monto", async ({ page, request }) => {
@@ -33,14 +44,7 @@ test.describe("ingresos, lista", () => {
 
   test("con 11 ingresos la segunda pagina muestra el ultimo", async ({ page, request }) => {
     const session = await signInNewUser(page, request);
-    for (let day = 1; day <= TOTAL_INCOMES; day++) {
-      await createIncome(request, session, {
-        amount: 1000 + day,
-        date: `2026-12-${String(day).padStart(2, "0")}`,
-        source: "Salario",
-        description: `Ingreso ${day}`,
-      });
-    }
+    await seedNumberedIncomes(request, session);
 
     await page.goto("/incomes");
 
@@ -193,6 +197,79 @@ test.describe("ingresos, formulario", () => {
     await deleteIncome(request, session, gone.id);
     await dialog.getByLabel("Monto").fill("9000");
     await dialog.getByRole("button", { name: "Guardar ingreso" }).click();
+
+    await expect(page.getByRole("dialog", { name: "Este ingreso ya no existe" })).toBeVisible();
+    await page.getByRole("button", { name: "Entendido" }).click();
+    await expect(page.getByRole("row").filter({ hasText: "Diseño de logo" })).toHaveCount(0);
+    await expect(page.getByRole("row").filter({ hasText: "Pago de diciembre" })).toBeVisible();
+  });
+});
+
+test.describe("ingresos, eliminar", () => {
+  test("confirmar elimina el ingreso y actualiza la paginacion", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await seedNumberedIncomes(request, session);
+    await page.goto("/incomes");
+    await expect(page.getByText(`Mostrando 1–${PAGE_SIZE} de ${TOTAL_INCOMES}`)).toBeVisible();
+
+    await page.getByRole("button", { name: "Eliminar Ingreso 11" }).click();
+    const dialog = page.getByRole("dialog", { name: "¿Eliminar este ingreso?" });
+    await expect(dialog).toContainText("«Salario» de $1,011.00 del 11 dic");
+    await dialog.getByRole("button", { name: "Eliminar ingreso" }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText("Ingreso eliminado")).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: "Ingreso 11" })).toHaveCount(0);
+    await expect(page.getByText(`Mostrando 1–${PAGE_SIZE} de ${PAGE_SIZE}`)).toBeVisible();
+  });
+
+  test("eliminar el unico ingreso de la ultima pagina vuelve a la pagina anterior", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await seedNumberedIncomes(request, session);
+    await page.goto("/incomes");
+    await page.getByRole("button", { name: "Página 2" }).click();
+    await expect(page.getByText(`Mostrando ${TOTAL_INCOMES}–${TOTAL_INCOMES} de ${TOTAL_INCOMES}`)).toBeVisible();
+
+    await page.getByRole("button", { name: "Eliminar Ingreso 1" }).click();
+    await page.getByRole("dialog", { name: "¿Eliminar este ingreso?" }).getByRole("button", { name: "Eliminar ingreso" }).click();
+
+    await expect(page.getByText(`Mostrando 1–${PAGE_SIZE} de ${PAGE_SIZE}`)).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: "Ingreso " })).toHaveCount(PAGE_SIZE);
+  });
+
+  test("cancelar conserva el ingreso", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await createIncome(request, session, {
+      amount: 8500,
+      date: "2026-12-05",
+      source: "Freelance",
+      description: "Diseño de logo",
+    });
+    await page.goto("/incomes");
+
+    await page.getByRole("button", { name: "Eliminar Diseño de logo" }).click();
+    const dialog = page.getByRole("dialog", { name: "¿Eliminar este ingreso?" });
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("row").filter({ hasText: "Diseño de logo" })).toBeVisible();
+    await expect(page.getByText("Ingreso eliminado")).toHaveCount(0);
+  });
+
+  test("eliminar un ingreso que ya no existe muestra el aviso y actualiza la lista", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await createIncome(request, session, { amount: 52000, date: "2026-12-01", source: "Salario", description: "Pago de diciembre" });
+    const gone = await createIncome(request, session, {
+      amount: 8500,
+      date: "2026-12-05",
+      source: "Freelance",
+      description: "Diseño de logo",
+    });
+    await page.goto("/incomes");
+
+    await page.getByRole("button", { name: "Eliminar Diseño de logo" }).click();
+    await deleteIncome(request, session, gone.id);
+    await page.getByRole("dialog", { name: "¿Eliminar este ingreso?" }).getByRole("button", { name: "Eliminar ingreso" }).click();
 
     await expect(page.getByRole("dialog", { name: "Este ingreso ya no existe" })).toBeVisible();
     await page.getByRole("button", { name: "Entendido" }).click();
