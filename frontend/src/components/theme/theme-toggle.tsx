@@ -1,18 +1,18 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
 
 import { cn } from "@/lib/utils";
+import { useToggleTheme } from "./use-toggle-theme";
 
 // La etiqueta y el icono cambian con la clase dark para no depender de montar en el cliente
 export function ThemeToggle({ className }: { className?: string }) {
-  const { resolvedTheme, setTheme } = useTheme();
+  const toggleTheme = useToggleTheme();
 
   return (
     <button
       type="button"
-      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+      onClick={toggleTheme}
       className={cn(
         "flex h-[38px] w-full items-center gap-[11px] rounded-lg px-3 text-left text-sm font-medium hover:bg-sidebar-accent",
         className,
