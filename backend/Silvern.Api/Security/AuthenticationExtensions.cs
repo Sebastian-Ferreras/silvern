@@ -3,13 +3,13 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Silvern.Api.ExceptionHandling;
 using Silvern.Infrastructure.Security;
 
 namespace Silvern.Api.Security;
 
 public static class AuthenticationExtensions
 {
-    private const string UnauthorizedTitle = "No autorizado";
     private const string UnauthorizedDetail = "Debes iniciar sesión para acceder a este recurso";
 
     public static IServiceCollection AddJwtAuthentication(this IServiceCollection services)
@@ -63,7 +63,7 @@ public static class AuthenticationExtensions
             ProblemDetails = new ProblemDetails
             {
                 Status = StatusCodes.Status401Unauthorized,
-                Title = UnauthorizedTitle,
+                Title = ProblemTitles.Unauthorized,
                 Detail = UnauthorizedDetail
             }
         });
