@@ -8,6 +8,7 @@ import { getCategoryTint } from "@/features/categories/category-tint";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+import { BudgetDeleteButton } from "./budget-delete-button";
 import { BudgetFormDialog } from "./budget-form-dialog";
 import { BUDGET_STATUS_LABELS, getBudgetUsage, type BudgetStatus } from "./budget-usage";
 import type { BudgetOverviewItem } from "./use-budget-overview";
@@ -58,6 +59,7 @@ export function BudgetCard({ budget, onNotFound }: BudgetCardProps) {
             onNotFound={onNotFound}
             trigger={<EditRecordButton recordLabel={`presupuesto de ${budget.categoryName}`} />}
           />
+          <BudgetDeleteButton budget={budget} onNotFound={onNotFound} />
         </div>
       </BudgetCardHeading>
       <div className="flex items-center gap-[18px]">

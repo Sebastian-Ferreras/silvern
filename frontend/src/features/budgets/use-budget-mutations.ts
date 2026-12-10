@@ -47,3 +47,21 @@ export function useSaveBudget(budget?: Budget) {
     },
   });
 }
+
+export function useDeleteBudget(budget: Budget) {
+  const refresh = useRefreshAfterChange();
+
+  return useMutation({
+    mutationFn: async () => {
+      const { error, response } = await apiClient.DELETE("/api/budgets/{id}", {
+        params: { path: { id: budget.id } },
+      });
+
+      if (!response.ok) throw new ApiRequestError(readApiFailure(response.status, error));
+    },
+    onSuccess: refresh,
+    onError: (error) => {
+      if (error instanceof ApiRequestError && isNotFound(error.failure)) void refresh();
+    },
+  });
+}
