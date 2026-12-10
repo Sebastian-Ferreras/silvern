@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -32,10 +32,14 @@ type KpiCardProps = {
 };
 
 export function KpiCard({ label, value, tone, icon: Icon, decoration: Decoration, footer }: KpiCardProps) {
+  const labelId = useId();
+
   return (
-    <Card as="section" className={KPI_CARD_CLASS} aria-label={label}>
+    <Card as="section" className={KPI_CARD_CLASS} aria-labelledby={labelId}>
       <div className="flex items-center justify-between">
-        <span className="text-[13px] font-medium">{label}</span>
+        <span id={labelId} className="text-[13px] font-medium">
+          {label}
+        </span>
         <Icon aria-hidden className={cn("size-[22px]", CHIP_CLASSES[tone])} />
       </div>
       <div

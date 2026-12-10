@@ -24,7 +24,7 @@ export function DashboardView() {
     <>
       {summary.isPending && <DashboardSkeleton />}
       {summary.data && <DashboardTotals summary={summary.data} />}
-      <div className="flex flex-wrap items-center justify-between gap-3 min-[761px]:mt-2">
+      <div className="min-[761px]:mt-2">
         {month.period && (
           <MonthPicker
             label={month.label}
