@@ -12,7 +12,7 @@ Registra gastos e ingresos, define presupuestos mensuales por categoría<br>y mi
 <br>
 
 [![CI](https://github.com/Sebastian-Ferreras/silvern/actions/workflows/ci.yml/badge.svg)](https://github.com/Sebastian-Ferreras/silvern/actions/workflows/ci.yml)
-![versión](https://img.shields.io/badge/versi%C3%B3n-1.0.0-10B981?style=flat-square&labelColor=0F172A)
+![version](https://img.shields.io/badge/versi%C3%B3n-1.0.0-10B981?style=flat-square&labelColor=0F172A)
 ![.NET](https://img.shields.io/badge/.NET-10-10B981?style=flat-square&labelColor=0F172A&logo=dotnet&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-10B981?style=flat-square&labelColor=0F172A&logo=nextdotjs&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-EF%20Core-10B981?style=flat-square&labelColor=0F172A&logo=sqlite&logoColor=white)
@@ -210,13 +210,6 @@ cd frontend
 npx playwright show-report ../Reports/e2e
 ```
 
-La cobertura en HTML necesita [ReportGenerator](https://github.com/danielpalme/ReportGenerator), que se instala una vez y se ejecuta después de las pruebas. El CI lo hace por ti:
-
-```bash
-dotnet tool install --global dotnet-reportgenerator-globaltool
-reportgenerator -reports:"Reports/**/coverage.cobertura.xml" -targetdir:Reports/coverage -reporttypes:Html
-```
-
 ### Reportes en GitHub Actions
 
 El CI corre las mismas pruebas en cada push y pull request a `develop` y `main`, en tres jobs: `backend`, `frontend` y `e2e`. Para ver sus reportes:
@@ -225,10 +218,6 @@ El CI corre las mismas pruebas en cada push y pull request a `develop` y `main`,
 2. Arriba de la página está el resumen con los resultados y la cobertura.
 3. Abajo, en **Artifacts**, descarga `reports` (se conserva 90 días), descomprímelo y abre los HTML.
 4. El job `e2e` sube aparte el artefacto `e2e-report` en cada ejecución, pase o falle. Descomprímelo en una carpeta y ábrelo con `npx playwright show-report <carpeta>`.
-
-### Reportes de cada release
-
-Los artefactos del CI caducan, así que al cerrar un release se copia el reporte final a `Reports/release-X.Y.Z/` (por ejemplo `Reports/release-1.0.0/`), con las carpetas `unit/`, `integration/`, `coverage/` y `e2e/`. Esa carpeta es la única de `Reports/` que se versiona, de modo que se puede abrir directamente al clonar el repositorio.
 
 <p align="center"><img src=".github/assets/divider.svg" alt=""></p>
 
@@ -523,4 +512,4 @@ El proyecto usa Git Flow:
 | `release/X.Y.Z` | `develop` | `main` y `develop` | Congela la versión: número de versión, README y correcciones menores |
 | `hotfix/*` | `main` | `main` y `develop` | Corrección urgente sobre una versión publicada |
 
-Todo entra por pull request, con el CI en verde, y se cierra con merge commit. Los commits siguen [Conventional Commits](https://www.conventionalcommits.org/es/) en español (`feat`, `fix`, `test`, `refactor`, `docs`, `chore`). Las versiones siguen SemVer.
+Todo entra por pull request, con el CI en verde, y se cierra con merge commit. 
