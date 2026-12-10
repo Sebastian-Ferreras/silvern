@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { PAGE_ENTER_CLASS } from "@/components/layout/page-enter";
+import { PAGE_ENTER_CLASS } from "@/components/layout/page-enter-class";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LOGIN_PATH } from "@/lib/auth/session-storage";

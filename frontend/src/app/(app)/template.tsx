@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { PAGE_ENTER_CLASS } from "@/components/layout/page-enter";
+import { PAGE_ENTER_CLASS } from "@/components/layout/page-enter-class";
 import { cn } from "@/lib/utils";
 
 // Next vuelve a montar el template en cada cambio de ruta y eso dispara la animacion de entrada

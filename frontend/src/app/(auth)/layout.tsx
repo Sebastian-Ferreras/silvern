@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { PAGE_FADE_CLASS } from "@/components/layout/page-enter";
+import { PAGE_FADE_CLASS } from "@/components/layout/page-enter-class";
 import { AuthBrandPanel } from "@/features/auth/auth-brand-panel";
 import { cn } from "@/lib/utils";
 
