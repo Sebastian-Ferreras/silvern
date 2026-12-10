@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
-import { createIncome } from "./fixtures/api";
+import { createIncome, deleteIncome } from "./fixtures/api";
 import { signInNewUser } from "./fixtures/session";
 
 const INCOMES_API = /\/api\/incomes/;
@@ -80,6 +80,123 @@ test.describe("ingresos, lista", () => {
     await page.unroute(INCOMES_API);
     await page.getByRole("button", { name: "Reintentar" }).click();
 
+    await expect(page.getByRole("row").filter({ hasText: "Pago de diciembre" })).toBeVisible();
+  });
+});
+
+test.describe("ingresos, formulario", () => {
+  test("crear un ingreso lo agrega a la lista y avisa", async ({ page, request }) => {
+    await signInNewUser(page, request);
+    await page.goto("/incomes");
+
+    await page.getByRole("button", { name: "Registrar ingreso" }).click();
+    const dialog = page.getByRole("dialog", { name: "Nuevo ingreso" });
+    await dialog.getByLabel("Monto").fill("8500");
+    await dialog.getByLabel("Fecha").fill("2026-12-05");
+    await dialog.getByLabel("Fuente").fill("Freelance");
+    await dialog.getByLabel(/Descripción/).fill("Diseño de logo");
+    await dialog.getByRole("button", { name: "Guardar ingreso" }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText("Ingreso guardado")).toBeVisible();
+    await expect(page.getByText("Freelance · +$8,500.00")).toBeVisible();
+    const row = page.getByRole("row").filter({ hasText: "Diseño de logo" });
+    await expect(row).toContainText("05 dic");
+    await expect(row).toContainText("Freelance");
+    await expect(row).toContainText("+$8,500.00");
+  });
+
+  test("monto, fecha y fuente se rechazan antes de enviar", async ({ page, request }) => {
+    await signInNewUser(page, request);
+    await page.goto("/incomes");
+    let sent = false;
+    await page.route(INCOMES_API, (route) => {
+      if (route.request().method() === "POST") sent = true;
+      return route.continue();
+    });
+
+    await page.getByRole("button", { name: "Registrar ingreso" }).click();
+    const dialog = page.getByRole("dialog", { name: "Nuevo ingreso" });
+    await dialog.getByLabel("Fecha").fill("");
+    await dialog.getByRole("button", { name: "Guardar ingreso" }).click();
+
+    await expect(dialog.getByText("El monto es obligatorio")).toBeVisible();
+    await expect(dialog.getByText("La fecha es obligatoria")).toBeVisible();
+    await expect(dialog.getByText("La fuente es obligatoria")).toBeVisible();
+
+    await dialog.getByLabel("Monto").fill("-500");
+    await dialog.getByLabel("Fuente").fill("x".repeat(101));
+    await dialog.getByRole("button", { name: "Guardar ingreso" }).click();
+    await expect(dialog.getByText("El monto debe ser mayor que cero")).toBeVisible();
+    await expect(dialog.getByText("La fuente no puede superar los 100 caracteres")).toBeVisible();
+    expect(sent).toBe(false);
+  });
+
+  test("un monto que la API rechaza muestra su error en el campo", async ({ page, request }) => {
+    await signInNewUser(page, request);
+    await page.goto("/incomes");
+
+    await page.getByRole("button", { name: "Registrar ingreso" }).click();
+    const dialog = page.getByRole("dialog", { name: "Nuevo ingreso" });
+    await dialog.getByLabel("Monto").fill("12345678901234567");
+    await dialog.getByLabel("Fuente").fill("Salario");
+    await dialog.getByRole("button", { name: "Guardar ingreso" }).click();
+
+    await expect(dialog.getByText(/El monto admite hasta 18 dígitos/)).toBeVisible();
+    await expect(dialog.getByLabel("Monto")).toHaveAttribute("aria-invalid", "true");
+    await expect(dialog).toBeVisible();
+  });
+
+  test("editar un ingreso cambia sus datos en la lista", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await createIncome(request, session, {
+      amount: 8500,
+      date: "2026-12-05",
+      source: "Freelance",
+      description: "Diseño de logo",
+    });
+    await page.goto("/incomes");
+
+    await page.getByRole("button", { name: "Editar Diseño de logo" }).click();
+    const dialog = page.getByRole("dialog", { name: "Editar ingreso" });
+    await expect(dialog.getByLabel("Monto")).toHaveValue("8500.00");
+    await expect(dialog.getByLabel("Fecha")).toHaveValue("2026-12-05");
+    await expect(dialog.getByLabel("Fuente")).toHaveValue("Freelance");
+    await dialog.getByLabel("Monto").fill("52000");
+    await dialog.getByLabel("Fecha").fill("2026-12-01");
+    await dialog.getByLabel("Fuente").fill("Salario");
+    await dialog.getByLabel(/Descripción/).fill("Pago de diciembre");
+    await dialog.getByRole("button", { name: "Guardar ingreso" }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText("Salario · +$52,000.00")).toBeVisible();
+    const row = page.getByRole("row").filter({ hasText: "Pago de diciembre" });
+    await expect(row).toContainText("01 dic");
+    await expect(row).toContainText("Salario");
+    await expect(row).toContainText("+$52,000.00");
+    await expect(page.getByRole("row").filter({ hasText: "Diseño de logo" })).toHaveCount(0);
+  });
+
+  test("editar un ingreso eliminado muestra el aviso y actualiza la lista", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await createIncome(request, session, { amount: 52000, date: "2026-12-01", source: "Salario", description: "Pago de diciembre" });
+    const gone = await createIncome(request, session, {
+      amount: 8500,
+      date: "2026-12-05",
+      source: "Freelance",
+      description: "Diseño de logo",
+    });
+    await page.goto("/incomes");
+
+    await page.getByRole("button", { name: "Editar Diseño de logo" }).click();
+    const dialog = page.getByRole("dialog", { name: "Editar ingreso" });
+    await deleteIncome(request, session, gone.id);
+    await dialog.getByLabel("Monto").fill("9000");
+    await dialog.getByRole("button", { name: "Guardar ingreso" }).click();
+
+    await expect(page.getByRole("dialog", { name: "Este ingreso ya no existe" })).toBeVisible();
+    await page.getByRole("button", { name: "Entendido" }).click();
+    await expect(page.getByRole("row").filter({ hasText: "Diseño de logo" })).toHaveCount(0);
     await expect(page.getByRole("row").filter({ hasText: "Pago de diciembre" })).toBeVisible();
   });
 });
