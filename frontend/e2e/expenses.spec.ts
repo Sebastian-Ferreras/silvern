@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
 import { createCategory, createExpense, deleteCategory, deleteExpense, type TestSession } from "./fixtures/api";
+import { pickOption } from "./fixtures/forms";
 import { signInNewUser } from "./fixtures/session";
 
 const EXPENSES_API = /\/api\/expenses/;
@@ -330,11 +331,6 @@ async function seedFilterData(page: Page, request: APIRequestContext) {
 
 function expenseRows(page: Page) {
   return page.getByRole("row").filter({ hasText: /Supermercado|Almuerzo|Gasolina/ });
-}
-
-async function pickOption(page: Page, selectName: string, optionName: string) {
-  await page.getByRole("combobox", { name: selectName }).click();
-  await page.getByRole("option", { name: optionName }).click();
 }
 
 test.describe("gastos, filtros", () => {
