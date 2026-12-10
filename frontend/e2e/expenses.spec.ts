@@ -429,3 +429,26 @@ test.describe("gastos, filtros", () => {
     await expect(expenseRows(page)).toContainText("Gasolina");
   });
 });
+
+test.describe("gastos, movil", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("se puede editar y eliminar un gasto desde el telefono", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const food = await createCategory(request, session, "Alimentación");
+    await createExpense(request, session, { categoryId: food.id, amount: 100, date: "2026-12-01", description: "Almuerzo" });
+    await createExpense(request, session, { categoryId: food.id, amount: 200, date: "2026-12-02", description: "Cena" });
+    await page.goto("/expenses");
+
+    await page.getByRole("button", { name: "Editar Almuerzo" }).click();
+    const dialog = page.getByRole("dialog", { name: "Editar gasto" });
+    await dialog.getByLabel("Monto").fill("150");
+    await dialog.getByRole("button", { name: "Guardar gasto" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("row").filter({ hasText: "Almuerzo" })).toContainText("−$150.00");
+
+    await page.getByRole("button", { name: "Eliminar Cena" }).click();
+    await page.getByRole("dialog", { name: "¿Eliminar este gasto?" }).getByRole("button", { name: "Eliminar gasto" }).click();
+    await expect(page.getByRole("row").filter({ hasText: "Cena" })).toHaveCount(0);
+  });
+});
