@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Silvern",
+  title: { default: "Silvern", template: "Silvern · %s" },
   description: "Gestor de finanzas personales",
 };
 
