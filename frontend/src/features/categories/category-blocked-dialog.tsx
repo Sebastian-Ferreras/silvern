@@ -26,6 +26,9 @@ export function CategoryBlockedDialog({ category, open, onOpenChange }: Category
       <Link href={`/expenses?category=${category.id}`} className={buttonVariants({ variant: "outline" })}>
         Ver sus gastos
       </Link>
+      <Link href="/budgets" className={buttonVariants({ variant: "outline" })}>
+        Ver presupuestos
+      </Link>
       <DialogClose render={<Button type="button" />}>Entendido</DialogClose>
     </MessageDialog>
   );

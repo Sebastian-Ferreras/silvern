@@ -34,7 +34,7 @@ export function MessageDialog({ open, onOpenChange, icon: Icon, tone, title, des
             <DialogDescription className="mt-1 text-[13.5px]">{description}</DialogDescription>
           </div>
         </div>
-        <div className="flex justify-end gap-2 px-6 pt-1 pb-[22px]">{children}</div>
+        <div className="flex flex-wrap justify-end gap-2 px-6 pt-1 pb-[22px]">{children}</div>
       </DialogShell>
     </Dialog>
   );
