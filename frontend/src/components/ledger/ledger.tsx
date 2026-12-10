@@ -90,13 +90,17 @@ function LedgerRow({ row }: { row: LedgerRowData }) {
       <span
         role="cell"
         className={cn(
-          "col-start-3 row-span-2 row-start-1 text-right text-[15px] font-semibold tracking-[-0.01em] tabular-nums min-[761px]:col-auto min-[761px]:row-auto min-[761px]:row-span-1",
+          "col-start-3 row-start-1 text-right text-[15px] font-semibold tracking-[-0.01em] tabular-nums min-[761px]:col-auto min-[761px]:row-auto",
           toneClass,
         )}
       >
         {row.amount}
       </span>
-      <div role="cell" className="hidden justify-end gap-0.5 min-[761px]:flex">
+      {/* El mockup oculta las acciones en movil pero sin ellas no hay forma de editar ni eliminar desde el telefono */}
+      <div
+        role="cell"
+        className="col-start-3 row-start-2 -mr-2 flex justify-end gap-0.5 min-[761px]:col-auto min-[761px]:row-auto min-[761px]:mr-0"
+      >
         {row.actions}
       </div>
     </div>
