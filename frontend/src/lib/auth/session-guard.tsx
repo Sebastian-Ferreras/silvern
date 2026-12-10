@@ -1,20 +1,32 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, type ReactNode } from "react";
+
+import { HOME_PATH, WELCOME_PATH } from "@/lib/routes";
 
 import { useSession } from "./session-provider";
-import { expireSession, takeLoginPath } from "./session-storage";
+import { expireSession, LOGIN_PATH, takeLoginPath } from "./session-storage";
 
 const MAX_TIMER_MS = 2 ** 31 - 1;
 
 export function SessionGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { session, isReady } = useSession();
+  const hadSession = useRef(false);
 
   useEffect(() => {
-    if (isReady && session === null) router.replace(takeLoginPath());
-  }, [isReady, session, router]);
+    if (session !== null) hadSession.current = true;
+  }, [session]);
+
+  useEffect(() => {
+    if (!isReady || session !== null) return;
+    const loginPath = takeLoginPath();
+    // La presentacion es solo para quien llega al panel sin sesion y no para quien la cerro o la vio vencer
+    const isFirstVisit = !hadSession.current && loginPath === LOGIN_PATH && pathname === HOME_PATH;
+    router.replace(isFirstVisit ? WELCOME_PATH : loginPath);
+  }, [isReady, session, router, pathname]);
 
   useEffect(() => {
     if (session === null) return;

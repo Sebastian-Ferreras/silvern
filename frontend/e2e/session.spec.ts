@@ -4,7 +4,7 @@ import { registerUser } from "./fixtures/users";
 
 test.describe("sesion", () => {
   test("abrir una ruta privada sin sesion lleva al login", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/expenses");
 
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole("button", { name: "Iniciar sesión" })).toBeVisible();
@@ -23,7 +23,7 @@ test.describe("sesion", () => {
     await expect(page).toHaveURL(/\/login$/);
 
     await page.goto("/");
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(/\/welcome$/);
   });
 
   test("un token vencido lleva al login con el aviso de sesion expirada", async ({ page }) => {
