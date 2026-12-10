@@ -254,3 +254,110 @@ test.describe("presupuestos, resumen y filtro por estado", () => {
     await expect(statusFilter(page).getByRole("radio", { name: /^Todos/ })).toBeChecked();
   });
 });
+
+test.describe("presupuestos, formulario", () => {
+  async function pickOption(page: Page, selectName: string, optionName: string) {
+    await page.getByRole("combobox", { name: selectName }).click();
+    await page.getByRole("option", { name: optionName, exact: true }).click();
+  }
+
+  test("crear un presupuesto parte del mes elegido, lo agrega y avisa", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await createCategory(request, session, "Transporte");
+    await page.goto(DECEMBER_2026);
+
+    await page.getByRole("button", { name: "Nuevo presupuesto" }).click();
+    const dialog = page.getByRole("dialog", { name: "Nuevo presupuesto" });
+    await expect(dialog.getByRole("combobox", { name: "Mes" })).toContainText("Diciembre");
+    await expect(dialog.getByLabel("Año")).toHaveValue("2026");
+    await pickOption(page, "Categoría", "Transporte");
+    await dialog.getByLabel("Límite").fill("5000");
+    await dialog.getByRole("button", { name: "Guardar presupuesto" }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText("Presupuesto guardado")).toBeVisible();
+    await expect(page.getByText("Transporte · $5,000.00 en diciembre")).toBeVisible();
+    await expect(budgetCard(page, "Transporte")).toContainText("$0.00 de $5,000.00");
+  });
+
+  test("editar un presupuesto cambia su limite", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const transport = await createCategory(request, session, "Transporte");
+    await createBudget(request, session, { categoryId: transport.id, year: 2026, month: 12, limitAmount: 1000 });
+    await page.goto(DECEMBER_2026);
+
+    await page.getByRole("button", { name: "Editar presupuesto de Transporte" }).click();
+    const dialog = page.getByRole("dialog", { name: "Editar presupuesto" });
+    await expect(dialog.getByText("Ajusta el límite de Transporte para diciembre.")).toBeVisible();
+    await expect(dialog.getByRole("combobox", { name: "Categoría" })).toContainText("Transporte");
+    await expect(dialog.getByLabel("Límite")).toHaveValue("1000.00");
+    await dialog.getByLabel("Límite").fill("1500");
+    await dialog.getByRole("button", { name: "Guardar presupuesto" }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText("Presupuesto guardado")).toBeVisible();
+    await expect(budgetCard(page, "Transporte")).toContainText("$0.00 de $1,500.00");
+  });
+
+  test("los obligatorios, el año fuera de rango y el limite cero se rechazan antes de enviar", async ({
+    page,
+    request,
+  }) => {
+    const session = await signInNewUser(page, request);
+    await createCategory(request, session, "Transporte");
+    await page.goto(DECEMBER_2026);
+    let sent = false;
+    await page.route(BUDGETS_API, (route) => {
+      if (route.request().method() === "POST") sent = true;
+      return route.continue();
+    });
+
+    await page.getByRole("button", { name: "Nuevo presupuesto" }).click();
+    const dialog = page.getByRole("dialog", { name: "Nuevo presupuesto" });
+    await dialog.getByLabel("Año").fill("");
+    await dialog.getByRole("button", { name: "Guardar presupuesto" }).click();
+
+    await expect(dialog.getByText("La categoría es obligatoria")).toBeVisible();
+    await expect(dialog.getByText("El año es obligatorio")).toBeVisible();
+    await expect(dialog.getByText("El límite es obligatorio")).toBeVisible();
+
+    await dialog.getByLabel("Año").fill("1999");
+    await dialog.getByLabel("Límite").fill("0");
+    await dialog.getByRole("button", { name: "Guardar presupuesto" }).click();
+
+    await expect(dialog.getByText("El año debe estar entre 2000 y 2100")).toBeVisible();
+    await expect(dialog.getByText("El límite debe ser mayor que cero")).toBeVisible();
+    expect(sent).toBe(false);
+  });
+
+  test("un presupuesto repetido muestra el aviso de la API junto a la categoria", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const food = await createCategory(request, session, "Alimentación");
+    await createBudget(request, session, { categoryId: food.id, year: 2026, month: 12, limitAmount: 8000 });
+    await page.goto(DECEMBER_2026);
+
+    await page.getByRole("button", { name: "Nuevo presupuesto" }).click();
+    const dialog = page.getByRole("dialog", { name: "Nuevo presupuesto" });
+    await pickOption(page, "Categoría", "Alimentación");
+    await dialog.getByLabel("Límite").fill("10000");
+    await dialog.getByRole("button", { name: "Guardar presupuesto" }).click();
+
+    await expect(dialog.getByText("Ya existe un presupuesto para esa categoría en ese mes")).toBeVisible();
+    await expect(dialog.getByRole("combobox", { name: "Categoría" })).toHaveAttribute("aria-invalid", "true");
+  });
+
+  test("mover un presupuesto a un mes donde su categoria ya tiene uno responde 409", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const transport = await createCategory(request, session, "Transporte");
+    await createBudget(request, session, { categoryId: transport.id, year: 2026, month: 11, limitAmount: 4000 });
+    await createBudget(request, session, { categoryId: transport.id, year: 2026, month: 12, limitAmount: 5000 });
+    await page.goto(DECEMBER_2026);
+
+    await page.getByRole("button", { name: "Editar presupuesto de Transporte" }).click();
+    const dialog = page.getByRole("dialog", { name: "Editar presupuesto" });
+    await pickOption(page, "Mes", "Noviembre");
+    await dialog.getByRole("button", { name: "Guardar presupuesto" }).click();
+
+    await expect(dialog.getByText("Ya existe un presupuesto para esa categoría en ese mes")).toBeVisible();
+  });
+});
