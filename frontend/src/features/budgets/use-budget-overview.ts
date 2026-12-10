@@ -7,10 +7,12 @@ import { BUDGETS_QUERY_KEY, fetchMonthBudgets, type Budget } from "./api";
 
 export type BudgetOverviewItem = Budget & { spent: number };
 
+export type UnbudgetedCategory = { categoryId: number; categoryName: string; spent: number };
+
 export type BudgetOverview =
   | { status: "pending" }
   | { status: "error"; retry: () => void }
-  | { status: "ready"; budgets: BudgetOverviewItem[] };
+  | { status: "ready"; budgets: BudgetOverviewItem[]; unbudgeted: UnbudgetedCategory[] };
 
 // El listado de presupuestos trae el id y el limite y el resumen trae lo gastado en cada categoria
 export function useBudgetOverview(period: YearMonth | null): BudgetOverview {
@@ -37,5 +39,10 @@ export function useBudgetOverview(period: YearMonth | null): BudgetOverview {
     .map((budget) => ({ ...budget, spent: spentByCategory.get(budget.categoryId) ?? 0 }))
     .sort((a, b) => b.spent - a.spent || a.categoryName.localeCompare(b.categoryName, "es"));
 
-  return { status: "ready", budgets: items };
+  // El resumen solo trae categorias con gasto o con limite y ya viene ordenado por gasto
+  const unbudgeted = summary.data.categories
+    .filter((item) => item.limit === null)
+    .map(({ categoryId, categoryName, spent }) => ({ categoryId, categoryName, spent }));
+
+  return { status: "ready", budgets: items, unbudgeted };
 }

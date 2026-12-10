@@ -24,15 +24,20 @@ type BudgetStatusFilterProps = {
   value: BudgetStatusFilterValue;
   onChange: (value: BudgetStatusFilterValue) => void;
   budgets: BudgetOverviewItem[] | null;
+  unbudgetedCount: number;
 };
 
 // Sin datos todavia se muestran las opciones sin conteo para que la barra no salte al cargar
-export function BudgetStatusFilter({ value, onChange, budgets }: BudgetStatusFilterProps) {
-  const options: SegmentedOption<BudgetStatusFilterValue>[] = FILTER_ORDER.map((filter) => ({
-    value: filter,
-    label: FILTER_LABELS[filter],
-    count: budgets?.filter((budget) => matchesBudgetStatus(budget, filter)).length,
-  }));
+// Todos cuenta tambien las categorias sin limite porque solo se ven en esa opcion
+export function BudgetStatusFilter({ value, onChange, budgets, unbudgetedCount }: BudgetStatusFilterProps) {
+  const options: SegmentedOption<BudgetStatusFilterValue>[] = FILTER_ORDER.map((filter) => {
+    const count = budgets?.filter((budget) => matchesBudgetStatus(budget, filter)).length;
+    return {
+      value: filter,
+      label: FILTER_LABELS[filter],
+      count: count !== undefined && filter === ALL_BUDGET_STATUSES ? count + unbudgetedCount : count,
+    };
+  });
 
   return (
     <Segmented

@@ -34,20 +34,23 @@ type BudgetFormDialogProps = {
   trigger: ReactElement;
   budget?: Budget;
   period?: YearMonth | null;
+  categoryId?: number;
   onNotFound?: () => void;
 };
 
-export function BudgetFormDialog({ trigger, budget, period, onNotFound }: BudgetFormDialogProps) {
+export function BudgetFormDialog({ trigger, budget, period, categoryId, onNotFound }: BudgetFormDialogProps) {
   return (
     <RecordFormDialog
       trigger={trigger}
       onNotFound={onNotFound}
-      renderForm={(session) => <BudgetForm budget={budget} period={period ?? null} {...session} />}
+      renderForm={(session) => (
+        <BudgetForm budget={budget} period={period ?? null} categoryId={categoryId} {...session} />
+      )}
     />
   );
 }
 
-type BudgetFormProps = RecordFormSession & { budget?: Budget; period: YearMonth | null };
+type BudgetFormProps = RecordFormSession & { budget?: Budget; period: YearMonth | null; categoryId?: number };
 
 function defaultPeriod(budget: Budget | undefined, period: YearMonth | null, today: string): YearMonth {
   if (budget) return { year: budget.year, month: budget.month };
@@ -56,7 +59,7 @@ function defaultPeriod(budget: Budget | undefined, period: YearMonth | null, tod
   return { year: date.getFullYear(), month: date.getMonth() + 1 };
 }
 
-function BudgetForm({ budget, period, today, onSaved, onNotFound }: BudgetFormProps) {
+function BudgetForm({ budget, period, categoryId, today, onSaved, onNotFound }: BudgetFormProps) {
   const { mutateAsync } = useSaveBudget(budget);
   const { data: categories = [] } = useAllCategories();
   const initialPeriod = defaultPeriod(budget, period, today);
@@ -69,7 +72,7 @@ function BudgetForm({ budget, period, today, onSaved, onNotFound }: BudgetFormPr
   } = useForm<BudgetValues>({
     resolver: zodResolver(budgetSchema),
     defaultValues: {
-      categoryId: budget ? String(budget.categoryId) : "",
+      categoryId: String(budget?.categoryId ?? categoryId ?? ""),
       month: String(initialPeriod.month),
       year: String(initialPeriod.year),
       limitAmount: budget ? toAmountInput(budget.limit) : "",

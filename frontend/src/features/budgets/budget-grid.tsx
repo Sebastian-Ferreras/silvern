@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatMonthName } from "@/lib/format";
+import type { YearMonth } from "@/lib/use-current-month";
 
 import { BUDGET_CARD_CLASS, BudgetCard } from "./budget-card";
 import {
@@ -19,6 +20,7 @@ import {
   matchesBudgetStatus,
   type BudgetStatusFilterValue,
 } from "./budget-status-filter";
+import { BudgetNoLimitCard } from "./budget-no-limit-card";
 import { BudgetSummaryBar, BudgetSummaryBarSkeleton } from "./budget-summary-bar";
 import { NewBudgetButton } from "./new-budget-button";
 import { useBudgetMonth } from "./use-budget-month";
@@ -41,6 +43,7 @@ export function BudgetGrid() {
   const [notFoundOpen, setNotFoundOpen] = useState(false);
   const monthName = month.period ? formatMonthName(month.period.month) : "";
   const budgets = overview.status === "ready" ? overview.budgets : null;
+  const unbudgetedCount = overview.status === "ready" ? overview.unbudgeted.length : 0;
 
   return (
     <>
@@ -56,10 +59,16 @@ export function BudgetGrid() {
             canGoNext={month.canGoNext}
           />
         )}
-        <BudgetStatusFilter value={statusFilter} onChange={setStatusFilter} budgets={budgets} />
+        <BudgetStatusFilter
+          value={statusFilter}
+          onChange={setStatusFilter}
+          budgets={budgets}
+          unbudgetedCount={unbudgetedCount}
+        />
       </div>
       <BudgetGridContent
         overview={overview}
+        period={month.period}
         monthName={monthName}
         statusFilter={statusFilter}
         onShowAll={() => setStatusFilter(ALL_BUDGET_STATUSES)}
@@ -78,14 +87,22 @@ export function BudgetGrid() {
 
 type BudgetGridContentProps = {
   overview: BudgetOverview;
+  period: YearMonth | null;
   monthName: string;
   statusFilter: BudgetStatusFilterValue;
   onShowAll: () => void;
   onNotFound: () => void;
 };
 
-function BudgetGridContent({ overview, monthName, statusFilter, onShowAll, onNotFound }: BudgetGridContentProps) {
-  if (overview.status === "pending") {
+function BudgetGridContent({
+  overview,
+  period,
+  monthName,
+  statusFilter,
+  onShowAll,
+  onNotFound,
+}: BudgetGridContentProps) {
+  if (overview.status === "pending" || !period) {
     return (
       <div className={GRID_CLASS} aria-busy="true">
         {Array.from({ length: SKELETON_CARDS }, (_, index) => (
@@ -113,7 +130,7 @@ function BudgetGridContent({ overview, monthName, statusFilter, onShowAll, onNot
     );
   }
 
-  if (overview.budgets.length === 0) {
+  if (overview.budgets.length === 0 && overview.unbudgeted.length === 0) {
     return (
       <Card>
         <EmptyState
@@ -127,7 +144,9 @@ function BudgetGridContent({ overview, monthName, statusFilter, onShowAll, onNot
   }
 
   const visibleBudgets = overview.budgets.filter((budget) => matchesBudgetStatus(budget, statusFilter));
-  if (visibleBudgets.length === 0) {
+  // Una categoria sin limite no tiene estado y solo se ve en Todos
+  const visibleUnbudgeted = statusFilter === ALL_BUDGET_STATUSES ? overview.unbudgeted : [];
+  if (visibleBudgets.length === 0 && visibleUnbudgeted.length === 0) {
     return (
       <Card>
         <EmptyState
@@ -149,6 +168,9 @@ function BudgetGridContent({ overview, monthName, statusFilter, onShowAll, onNot
     <div className={GRID_CLASS}>
       {visibleBudgets.map((budget) => (
         <BudgetCard key={budget.id} budget={budget} onNotFound={onNotFound} />
+      ))}
+      {visibleUnbudgeted.map((category) => (
+        <BudgetNoLimitCard key={category.categoryId} category={category} period={period} />
       ))}
     </div>
   );
