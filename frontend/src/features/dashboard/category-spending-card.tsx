@@ -7,10 +7,10 @@ import { Card } from "@/components/ui/card";
 import { getCategoryTint } from "@/features/categories/category-tint";
 import type { CategorySummary } from "@/features/summary/api";
 import { formatCount, formatMoney } from "@/lib/format";
+import { EXPENSES_PATH } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { CategorySpendingRow } from "./category-spending-row";
-import { EXPENSES_PATH } from "./paths";
 
 const CATEGORY_COUNT_LABEL = { one: "categoría", other: "categorías" };
 

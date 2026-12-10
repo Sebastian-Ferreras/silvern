@@ -8,13 +8,13 @@ import { Card } from "@/components/ui/card";
 import type { MonthlySummary } from "@/features/summary/api";
 import { useMonthlySummary } from "@/features/summary/use-monthly-summary";
 import { formatCount, formatMoney } from "@/lib/format";
+import { EXPENSES_PATH, INCOMES_PATH } from "@/lib/routes";
 import { useMonthParam } from "@/lib/use-month-param";
 
 import { BalanceFoot } from "./balance-foot";
 import { CategorySpendingCard } from "./category-spending-card";
 import { DashboardSkeleton } from "./dashboard-skeleton";
 import { KPI_GRID_CLASS, KpiCard, type KpiTone } from "./kpi-card";
-import { EXPENSES_PATH, INCOMES_PATH } from "./paths";
 import { useMonthCounts, type MonthCounts } from "./use-month-counts";
 
 const INCOME_COUNT_LABEL = { one: "ingreso registrado", other: "ingresos registrados" };
