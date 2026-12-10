@@ -1,15 +1,24 @@
 "use client";
 
-import { Target } from "lucide-react";
+import { SearchX, Target } from "lucide-react";
+import { useState } from "react";
 
 import { EmptyState } from "@/components/feedback/empty-state";
 import { ErrorState } from "@/components/feedback/error-state";
 import { MonthPicker } from "@/components/month-picker";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatMonthName } from "@/lib/format";
 
 import { BUDGET_CARD_CLASS, BudgetCard } from "./budget-card";
+import {
+  ALL_BUDGET_STATUSES,
+  BudgetStatusFilter,
+  matchesBudgetStatus,
+  type BudgetStatusFilterValue,
+} from "./budget-status-filter";
+import { BudgetSummaryBar, BudgetSummaryBarSkeleton } from "./budget-summary-bar";
 import { useBudgetMonth } from "./use-budget-month";
 import { useBudgetOverview, type BudgetOverview } from "./use-budget-overview";
 
@@ -19,9 +28,14 @@ const GRID_CLASS = "grid grid-cols-1 gap-4 min-[761px]:grid-cols-[repeat(auto-fi
 export function BudgetGrid() {
   const month = useBudgetMonth();
   const overview = useBudgetOverview(month.period);
+  const [statusFilter, setStatusFilter] = useState<BudgetStatusFilterValue>(ALL_BUDGET_STATUSES);
+  const monthName = month.period ? formatMonthName(month.period.month) : "";
+  const budgets = overview.status === "ready" ? overview.budgets : null;
 
   return (
     <>
+      {overview.status === "pending" && <BudgetSummaryBarSkeleton />}
+      {budgets && budgets.length > 0 && <BudgetSummaryBar budgets={budgets} monthName={monthName} />}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
         {month.period && (
           <MonthPicker
@@ -32,13 +46,26 @@ export function BudgetGrid() {
             canGoNext={month.canGoNext}
           />
         )}
+        <BudgetStatusFilter value={statusFilter} onChange={setStatusFilter} budgets={budgets} />
       </div>
-      <BudgetGridContent overview={overview} monthName={month.period ? formatMonthName(month.period.month) : ""} />
+      <BudgetGridContent
+        overview={overview}
+        monthName={monthName}
+        statusFilter={statusFilter}
+        onShowAll={() => setStatusFilter(ALL_BUDGET_STATUSES)}
+      />
     </>
   );
 }
 
-function BudgetGridContent({ overview, monthName }: { overview: BudgetOverview; monthName: string }) {
+type BudgetGridContentProps = {
+  overview: BudgetOverview;
+  monthName: string;
+  statusFilter: BudgetStatusFilterValue;
+  onShowAll: () => void;
+};
+
+function BudgetGridContent({ overview, monthName, statusFilter, onShowAll }: BudgetGridContentProps) {
   if (overview.status === "pending") {
     return (
       <div className={GRID_CLASS} aria-busy="true">
@@ -79,9 +106,28 @@ function BudgetGridContent({ overview, monthName }: { overview: BudgetOverview; 
     );
   }
 
+  const visibleBudgets = overview.budgets.filter((budget) => matchesBudgetStatus(budget, statusFilter));
+  if (visibleBudgets.length === 0) {
+    return (
+      <Card>
+        <EmptyState
+          icon={SearchX}
+          tone="neutral"
+          title="No hay presupuestos con ese estado"
+          description="Elige otro estado o vuelve a ver todos tus presupuestos."
+          actions={
+            <Button variant="outline" onClick={onShowAll}>
+              Ver todos
+            </Button>
+          }
+        />
+      </Card>
+    );
+  }
+
   return (
     <div className={GRID_CLASS}>
-      {overview.budgets.map((budget) => (
+      {visibleBudgets.map((budget) => (
         <BudgetCard key={budget.id} budget={budget} />
       ))}
     </div>
