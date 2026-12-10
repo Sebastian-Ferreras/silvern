@@ -170,4 +170,9 @@
   html {
     @apply font-sans;
   }
+  /* Tailwind v4 dejo de poner la mano en los botones y se recupera aqui para todos */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
 }
