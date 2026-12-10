@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ReactElement } from "react";
-import { Controller, useForm, type FieldPath } from "react-hook-form";
+import { Controller, useForm, useWatch, type FieldPath } from "react-hook-form";
 import { toast } from "sonner";
 
 import { FormDialog } from "@/components/feedback/form-dialog";
@@ -97,6 +97,10 @@ function BudgetForm({ budget, period, today, onSaved, onNotFound }: BudgetFormPr
   }
 
   const categoryItems = categories.map((category) => ({ value: String(category.id), label: category.name }));
+  // Al editar se puede cambiar la categoria y el mes, y la descripcion nombra los elegidos y no los guardados
+  const [selectedCategoryId, selectedMonth] = useWatch({ control, name: ["categoryId", "month"] });
+  const selectedCategoryName =
+    categoryItems.find((item) => item.value === selectedCategoryId)?.label ?? budget?.categoryName ?? "";
 
   return (
     <FormDialog
@@ -104,7 +108,7 @@ function BudgetForm({ budget, period, today, onSaved, onNotFound }: BudgetFormPr
       title={budget ? "Editar presupuesto" : "Nuevo presupuesto"}
       description={
         budget
-          ? `Ajusta el límite de ${budget.categoryName} para ${formatMonthName(budget.month)}.`
+          ? `Ajusta el límite de ${selectedCategoryName} para ${formatMonthName(Number(selectedMonth) || budget.month)}.`
           : "Define cuánto quieres gastar como máximo en una categoría este mes."
       }
       submitLabel="Guardar presupuesto"
