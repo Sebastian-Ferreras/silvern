@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { useSession } from "@/lib/auth/session-provider";
 import { cn } from "@/lib/utils";
 
@@ -76,7 +77,9 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
 
-      <div className="mt-auto flex items-center gap-2.5 border-t border-sidebar-border px-1.5 pt-3.5">
+      <ThemeToggle className="mt-auto mb-3" />
+
+      <div className="flex items-center gap-2.5 border-t border-sidebar-border px-1.5 pt-3.5">
         <div
           aria-hidden
           className="grid size-[34px] flex-none place-items-center rounded-full bg-[#1F3A35] text-[12.5px] font-semibold text-[#6EE7B7]"
