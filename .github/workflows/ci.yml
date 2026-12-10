@@ -115,4 +115,4 @@ jobs:
         with:
           name: e2e-report
           path: Reports/e2e
-          if-no-files-found: ignore
+          if-no-files-found: warn
