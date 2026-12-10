@@ -10,6 +10,9 @@ const PERCENT_CLASSES: Record<BudgetStatus, string> = {
   over: "text-destructive",
 };
 
+export const CATEGORY_ROW_CLASS =
+  "grid grid-cols-[10px_minmax(0,1fr)_56px] items-center gap-2.5 border-b border-dashed last:border-b-0 min-[761px]:grid-cols-[10px_minmax(0,1fr)_72px] min-[761px]:gap-3.5";
+
 type CategorySpendingRowProps = {
   category: CategorySummary;
   topSpent: number;
@@ -31,7 +34,7 @@ export function CategorySpendingRow({ category, topSpent }: CategorySpendingRowP
   const { width, label, status } = getUsage(category, topSpent);
 
   return (
-    <li className="grid grid-cols-[10px_minmax(0,1fr)_56px] items-center gap-2.5 border-b border-dashed last:border-b-0 min-[761px]:grid-cols-[10px_minmax(0,1fr)_72px] min-[761px]:gap-3.5">
+    <li className={CATEGORY_ROW_CLASS}>
       <span aria-hidden className="size-2.5 rounded-full" style={{ background: tint }} />
       <div className="min-w-0">
         <div className="flex items-baseline justify-between gap-3">

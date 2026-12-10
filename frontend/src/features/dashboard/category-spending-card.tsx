@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 import { CategorySpendingRow } from "./category-spending-row";
 import { DASHBOARD_CARD_CLASS } from "./dashboard-card";
 
+export const CATEGORY_LIST_CLASS = "-mb-2 grid auto-rows-[64px]";
+
 const CATEGORY_COUNT_LABEL = { one: "categoría", other: "categorías" };
 
 type CategorySpendingCardProps = {
@@ -53,7 +55,7 @@ export function CategorySpendingCard({ categories }: CategorySpendingCardProps) 
           />
         ))}
       </div>
-      <ul className="-mb-2 grid auto-rows-[64px]">
+      <ul className={CATEGORY_LIST_CLASS}>
         {categories.map((category) => (
           <CategorySpendingRow key={category.categoryId} category={category} topSpent={topSpent} />
         ))}

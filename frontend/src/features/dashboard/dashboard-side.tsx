@@ -10,6 +10,7 @@ import { BUDGETS_PATH, getMonthHref } from "@/lib/routes";
 import type { YearMonth } from "@/lib/use-current-month";
 
 import { BudgetTotalCard } from "./budget-total-card";
+import { DASHBOARD_SIDE_CLASS } from "./dashboard-card";
 import { OverBudgetCard, type OverBudgetCategory } from "./over-budget-card";
 
 type DashboardSideProps = {
@@ -26,7 +27,7 @@ export function DashboardSide({ categories, period }: DashboardSideProps) {
   const budgetsHref = getMonthHref(BUDGETS_PATH, period);
 
   return (
-    <div className="grid gap-4 min-[761px]:max-[1100px]:grid-cols-[repeat(auto-fit,minmax(300px,1fr))]">
+    <div className={DASHBOARD_SIDE_CLASS}>
       {budgeted.length === 0 ? (
         <Card>
           <EmptyState

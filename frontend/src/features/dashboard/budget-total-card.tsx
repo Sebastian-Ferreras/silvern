@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils";
 
 import { DASHBOARD_CARD_CLASS } from "./dashboard-card";
 
+export const BUDGET_BODY_CLASS = "mt-4 flex items-center gap-[22px]";
+export const BUDGET_RING_CLASS = "size-28 min-[761px]:size-[132px]";
+
 type BudgetTotalCardProps = {
   spent: number;
   limit: number;
@@ -24,8 +27,8 @@ export function BudgetTotalCard({ spent, limit }: BudgetTotalCardProps) {
       <h2 id={titleId} className={EYEBROW_CLASS}>
         Presupuesto total
       </h2>
-      <div className="mt-4 flex items-center gap-[22px]">
-        <UsageRing percent={percent} tone={status} className="size-28 min-[761px]:size-[132px]">
+      <div className={BUDGET_BODY_CLASS}>
+        <UsageRing percent={percent} tone={status} className={BUDGET_RING_CLASS}>
           <b className="text-2xl leading-[1.1] font-semibold tracking-[-0.03em] tabular-nums">{percent} %</b>
           <span className="text-xs text-muted-foreground">usado</span>
         </UsageRing>

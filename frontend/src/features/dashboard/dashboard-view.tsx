@@ -13,6 +13,8 @@ import { useMonthParam } from "@/lib/use-month-param";
 
 import { BalanceFoot } from "./balance-foot";
 import { CategorySpendingCard } from "./category-spending-card";
+import { DASHBOARD_GRID_CLASS } from "./dashboard-card";
+import { DashboardGridSkeleton } from "./dashboard-grid-skeleton";
 import { DashboardSide } from "./dashboard-side";
 import { DashboardSkeleton } from "./dashboard-skeleton";
 import { KPI_GRID_CLASS, KpiCard, type KpiTone } from "./kpi-card";
@@ -43,8 +45,9 @@ export function DashboardView() {
           />
         )}
       </div>
+      {summary.isPending && <DashboardGridSkeleton />}
       {summary.data && summary.data.categories.length > 0 && month.period && (
-        <div className="grid items-start gap-4 min-[1101px]:grid-cols-[minmax(0,1fr)_340px]">
+        <div className={DASHBOARD_GRID_CLASS}>
           <CategorySpendingCard categories={summary.data.categories} />
           <DashboardSide categories={summary.data.categories} period={month.period} />
         </div>
