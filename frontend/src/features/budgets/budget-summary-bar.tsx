@@ -1,17 +1,12 @@
+import { BUDGET_STATUS_FILL_CLASSES } from "@/components/budget-status";
 import { EYEBROW_CLASS } from "@/components/eyebrow";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FULL_PERCENT, getBudgetUsage, type BudgetStatus } from "@/lib/budget-usage";
+import { FULL_PERCENT, getBudgetUsage } from "@/lib/budget-usage";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import type { BudgetOverviewItem } from "./use-budget-overview";
-
-const FILL_CLASSES: Record<BudgetStatus, string> = {
-  ok: "bg-(--meter-ok)",
-  warning: "bg-(--meter-warning)",
-  over: "bg-(--meter-over)",
-};
 
 const SUMMARY_CLASS =
   "grid items-center gap-4 rounded-xl px-[26px] py-[22px] min-[901px]:grid-cols-[auto_minmax(0,1fr)] min-[901px]:gap-7";
@@ -46,7 +41,7 @@ export function BudgetSummaryBar({ budgets, monthName }: BudgetSummaryBarProps) 
       <div className="grid gap-2">
         <div className="h-2.5 overflow-hidden rounded-full bg-(--meter-track)">
           <div
-            className={cn("h-full rounded-full", FILL_CLASSES[status])}
+            className={cn("h-full rounded-full", BUDGET_STATUS_FILL_CLASSES[status])}
             style={{ width: `${Math.min(percent, FULL_PERCENT)}%` }}
           />
         </div>
