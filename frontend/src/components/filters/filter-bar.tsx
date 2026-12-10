@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { DateRangeFilters } from "@/lib/filters/use-url-filters";
-import { getDateRangeLabel } from "@/lib/format";
+import { formatCount, getDateRangeLabel, type CountLabel } from "@/lib/format";
 
 import type { FilterLayout } from "./filter-styles";
 import { FiltersSheet } from "./filters-sheet";
@@ -14,7 +14,7 @@ type FilterBarProps = {
   range: DateRangeFilters;
   activeCount: number;
   totalCount?: number;
-  countLabel: { one: string; other: string };
+  countLabel: CountLabel;
   onClear: () => void;
   // La barra y la hoja pueden estar montadas a la vez y el prefijo evita ids repetidos
   renderFields: (layout: FilterLayout, idPrefix: string) => ReactNode;
@@ -53,7 +53,7 @@ export function FilterBar({ range, activeCount, totalCount, countLabel, onClear,
         </Button>
         {totalCount !== undefined && (
           <span className="ml-auto whitespace-nowrap text-[12.5px] text-muted-foreground">
-            {totalCount} {totalCount === 1 ? countLabel.one : countLabel.other}
+            {formatCount(totalCount, countLabel)}
           </span>
         )}
       </div>

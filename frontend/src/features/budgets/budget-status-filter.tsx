@@ -1,6 +1,6 @@
 import { Segmented, type SegmentedOption } from "@/components/ui/segmented";
+import { getBudgetUsage, type BudgetStatus } from "@/lib/budget-usage";
 
-import { getBudgetUsage, type BudgetStatus } from "./budget-usage";
 import type { BudgetOverviewItem } from "./use-budget-overview";
 
 export type BudgetStatusFilterValue = "all" | BudgetStatus;

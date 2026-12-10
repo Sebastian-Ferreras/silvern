@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatMonthName } from "@/lib/format";
 import type { YearMonth } from "@/lib/use-current-month";
+import { useMonthParam } from "@/lib/use-month-param";
 
 import { BUDGET_CARD_CLASS, BudgetCard } from "./budget-card";
 import {
@@ -23,14 +24,13 @@ import {
 import { BudgetNoLimitCard } from "./budget-no-limit-card";
 import { BudgetSummaryBar, BudgetSummaryBarSkeleton } from "./budget-summary-bar";
 import { NewBudgetButton } from "./new-budget-button";
-import { useBudgetMonth } from "./use-budget-month";
 import { useBudgetOverview, type BudgetOverview } from "./use-budget-overview";
 
 const SKELETON_CARDS = 6;
 const GRID_CLASS = "grid grid-cols-1 gap-4 min-[761px]:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]";
 
 export function BudgetGrid() {
-  const month = useBudgetMonth();
+  const month = useMonthParam();
   const overview = useBudgetOverview(month.period);
   // El filtro recuerda el mes en que se eligio y en otro mes vuelve a Todos
   const periodKey = month.period ? `${month.period.year}-${month.period.month}` : "";

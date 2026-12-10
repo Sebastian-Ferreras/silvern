@@ -4,6 +4,7 @@ import Link from "next/link";
 import { MessageDialog } from "@/components/feedback/message-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
+import { BUDGETS_PATH, EXPENSES_PATH } from "@/lib/routes";
 
 import type { Category } from "./api";
 
@@ -23,10 +24,10 @@ export function CategoryBlockedDialog({ category, open, onOpenChange }: Category
       title={`No puedes eliminar «${category.name}»`}
       description="La categoría tiene gastos o presupuestos asociados. Elimínalos o muévelos a otra categoría primero."
     >
-      <Link href={`/expenses?category=${category.id}`} className={buttonVariants({ variant: "outline" })}>
+      <Link href={`${EXPENSES_PATH}?category=${category.id}`} className={buttonVariants({ variant: "outline" })}>
         Ver sus gastos
       </Link>
-      <Link href="/budgets" className={buttonVariants({ variant: "outline" })}>
+      <Link href={BUDGETS_PATH} className={buttonVariants({ variant: "outline" })}>
         Ver presupuestos
       </Link>
       <DialogClose render={<Button type="button" />}>Entendido</DialogClose>

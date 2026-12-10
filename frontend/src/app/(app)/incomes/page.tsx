@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { IncomeLedger } from "@/features/incomes/income-ledger";
 import { NewIncomeButton } from "@/features/incomes/new-income-button";
+
+export const metadata: Metadata = { title: "Ingresos" };
 
 export default function IncomesPage() {
   return (

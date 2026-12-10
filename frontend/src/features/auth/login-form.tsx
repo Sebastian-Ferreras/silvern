@@ -16,6 +16,7 @@ import { apiClient } from "@/lib/api/client";
 import { fieldError, isNetworkError, readApiFailure } from "@/lib/api/problem";
 import { useSession } from "@/lib/auth/session-provider";
 import { EXPIRED_REASON } from "@/lib/auth/session-storage";
+import { HOME_PATH } from "@/lib/routes";
 import { AuthCard } from "./auth-card";
 import { PasswordInput } from "./auth-field";
 import {
@@ -43,7 +44,6 @@ const ACCOUNT_CREATED_NOTICE: FormNotice = {
   description: "Inicia sesión con tu correo y tu contraseña.",
 };
 
-const HOME_PATH = "/";
 
 const REGISTERED_FLAG = "1";
 

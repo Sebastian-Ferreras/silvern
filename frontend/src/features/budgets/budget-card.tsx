@@ -1,27 +1,20 @@
-import { Check, CircleAlert, TriangleAlert, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { BUDGET_STATUS_BADGES } from "@/components/budget-status";
 import { UsageRing } from "@/components/charts/usage-ring";
 import { EditRecordButton } from "@/components/ledger/edit-record-button";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { getCategoryTint } from "@/features/categories/category-tint";
+import { BUDGET_STATUS_LABELS, getBudgetUsage } from "@/lib/budget-usage";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { BudgetDeleteButton } from "./budget-delete-button";
 import { BudgetFormDialog } from "./budget-form-dialog";
-import { BUDGET_STATUS_LABELS, getBudgetUsage, type BudgetStatus } from "./budget-usage";
 import type { BudgetOverviewItem } from "./use-budget-overview";
 
-const STATUS_BADGES: Record<BudgetStatus, { icon: LucideIcon; className: string }> = {
-  ok: { icon: Check, className: "bg-positive-soft text-positive" },
-  warning: { icon: TriangleAlert, className: "bg-warning-soft text-warning" },
-  over: { icon: CircleAlert, className: "bg-destructive-soft text-destructive" },
-};
-
 export const BUDGET_CARD_CLASS = "grid gap-4 rounded-xl px-[22px] py-5";
-export const BUDGET_BADGE_CLASS =
-  "inline-flex h-[22px] items-center gap-[5px] rounded-full px-2 text-xs font-medium whitespace-nowrap";
 
 type BudgetCardHeadingProps = {
   categoryId: number;
@@ -47,7 +40,7 @@ type BudgetCardProps = {
 export function BudgetCard({ budget, onNotFound }: BudgetCardProps) {
   const { percent, status } = getBudgetUsage(budget.spent, budget.limit);
   const remaining = budget.limit - budget.spent;
-  const badge = STATUS_BADGES[status];
+  const badge = BUDGET_STATUS_BADGES[status];
 
   return (
     <Card as="article" className={cn(BUDGET_CARD_CLASS, "group")} aria-label={budget.categoryName}>
@@ -78,10 +71,10 @@ export function BudgetCard({ budget, onNotFound }: BudgetCardProps) {
           <b className="font-semibold text-foreground tabular-nums">{formatMoney(budget.spent)}</b> de{" "}
           <span className="tabular-nums">{formatMoney(budget.limit)}</span>
         </span>
-        <span className={cn(BUDGET_BADGE_CLASS, badge.className)}>
+        <Badge className={badge.className}>
           <badge.icon aria-hidden className="size-[13px]" />
           {BUDGET_STATUS_LABELS[status]}
-        </span>
+        </Badge>
       </div>
     </Card>
   );

@@ -12,7 +12,7 @@ test.describe("inicio de sesion", () => {
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
 
     await expect(page).toHaveURL("/");
-    await expect(page.getByRole("heading", { name: "Panel" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Resumen del mes" })).toBeVisible();
   });
 
   test("login incorrecto muestra el aviso de credenciales", async ({ page, request }) => {
