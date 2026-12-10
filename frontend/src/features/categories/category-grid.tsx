@@ -11,12 +11,14 @@ import { CategoryTile } from "./category-tile";
 import { NewCategoryButton } from "./new-category-button";
 import { NewCategoryTile } from "./new-category-tile";
 import { useAllCategories } from "./use-all-categories";
+import { useCategoryStats } from "./use-category-stats";
 
 const SKELETON_TILES = 6;
 const GRID_CLASS = "grid grid-cols-2 gap-2.5 min-[761px]:grid-cols-[repeat(auto-fill,minmax(230px,1fr))] min-[761px]:gap-4";
 
 export function CategoryGrid() {
   const { data, isPending, isError, refetch } = useAllCategories();
+  const stats = useCategoryStats(data ?? []);
 
   if (isPending) {
     return (
@@ -55,7 +57,7 @@ export function CategoryGrid() {
   return (
     <div className={GRID_CLASS}>
       {data.map((category) => (
-        <CategoryTile key={category.id} category={category} />
+        <CategoryTile key={category.id} category={category} stats={stats.get(category.id) ?? { status: "pending" }} />
       ))}
       <NewCategoryTile />
     </div>
