@@ -7,12 +7,13 @@ import { MonthPicker } from "@/components/month-picker";
 import { Card } from "@/components/ui/card";
 import type { MonthlySummary } from "@/features/summary/api";
 import { useMonthlySummary } from "@/features/summary/use-monthly-summary";
-import { formatCount, formatMoney } from "@/lib/format";
+import { formatCount, formatMoney, formatMonthName } from "@/lib/format";
 import { EXPENSES_PATH, INCOMES_PATH } from "@/lib/routes";
 import { useMonthParam } from "@/lib/use-month-param";
 
 import { BalanceFoot } from "./balance-foot";
 import { CategorySpendingCard } from "./category-spending-card";
+import { DashboardSide } from "./dashboard-side";
 import { DashboardSkeleton } from "./dashboard-skeleton";
 import { KPI_GRID_CLASS, KpiCard, type KpiTone } from "./kpi-card";
 import { useMonthCounts, type MonthCounts } from "./use-month-counts";
@@ -42,8 +43,11 @@ export function DashboardView() {
           />
         )}
       </div>
-      {summary.data && summary.data.categories.length > 0 && (
-        <CategorySpendingCard categories={summary.data.categories} />
+      {summary.data && summary.data.categories.length > 0 && month.period && (
+        <div className="grid items-start gap-4 min-[1101px]:grid-cols-[minmax(0,1fr)_340px]">
+          <CategorySpendingCard categories={summary.data.categories} />
+          <DashboardSide categories={summary.data.categories} monthName={formatMonthName(month.period.month)} />
+        </div>
       )}
       {summary.isError && (
         <Card>
