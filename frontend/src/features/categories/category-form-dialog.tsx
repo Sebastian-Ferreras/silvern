@@ -10,15 +10,13 @@ import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AUTH_INPUT_CLASS, FieldError } from "@/features/auth/auth-field";
-import { fieldError, isNetworkError } from "@/lib/api/problem";
+import { fieldError, isConflict, isNetworkError, OFFLINE_MESSAGE } from "@/lib/api/problem";
 
 import type { Category } from "./api";
 import { CATEGORY_NAME_MAX_LENGTH, categorySchema, type CategoryValues } from "./schemas";
 import { CategoryRequestError, useSaveCategory } from "./use-category-mutations";
 
-const HTTP_CONFLICT = 409;
 const NAME_ERROR_ID = "category-name-error";
-const OFFLINE_MESSAGE = "No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.";
 
 type CategoryFormDialogProps = {
   trigger: ReactElement;
@@ -63,7 +61,7 @@ function CategoryForm({ category, onSaved }: { category?: Category; onSaved: () 
       const { failure } = error;
       if (failure.kind === "validation") {
         setError("name", { message: fieldError(failure.fieldErrors, "name") ?? failure.message });
-      } else if (failure.kind === "other" && failure.status === HTTP_CONFLICT) {
+      } else if (isConflict(failure)) {
         setError("name", { message: failure.message });
       } else {
         toast.error("No pudimos guardar la categoría", { description: failure.message });

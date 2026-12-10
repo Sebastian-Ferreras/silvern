@@ -6,14 +6,11 @@ import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/feedback/confirm-dialog";
 import { Button } from "@/components/ui/button";
-import { isNetworkError } from "@/lib/api/problem";
+import { isConflict, isNetworkError, OFFLINE_MESSAGE } from "@/lib/api/problem";
 
 import type { Category } from "./api";
 import { CategoryBlockedDialog } from "./category-blocked-dialog";
 import { CategoryRequestError, useDeleteCategory } from "./use-category-mutations";
-
-const HTTP_CONFLICT = 409;
-const OFFLINE_MESSAGE = "No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.";
 
 export function CategoryDeleteButton({ category }: { category: Category }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -28,7 +25,7 @@ export function CategoryDeleteButton({ category }: { category: Category }) {
       },
       onError: (error) => {
         setConfirmOpen(false);
-        if (error instanceof CategoryRequestError && error.failure.kind === "other" && error.failure.status === HTTP_CONFLICT) {
+        if (error instanceof CategoryRequestError && isConflict(error.failure)) {
           setBlockedOpen(true);
           return;
         }
