@@ -102,11 +102,11 @@ Edita `.env` y reemplaza el valor de `Jwt__Key` por una clave aleatoria de al me
 dotnet run --project backend/Silvern.Api
 ```
 
-Al arrancar, la API crea la base SQLite `silvern.db` y aplica las migraciones pendientes. Swagger queda en <http://localhost:5052/swagger>.
+Al arrancar, la API crea la base SQLite `backend/Silvern.Api/silvern.db` y aplica las migraciones pendientes. Swagger queda en <http://localhost:5052/swagger>.
 
 ### 3. Arrancar la interfaz
 
-La interfaz es una aplicación Next.js en `frontend/`. Necesita la API en marcha, porque el navegador la llama directamente.
+La interfaz es una aplicación Next.js en `frontend/`. Necesita la API en marcha, porque el navegador la llama directamente, así que se arranca en otra terminal desde la raíz del repositorio.
 
 ```bash
 cd frontend
@@ -147,7 +147,7 @@ En desarrollo la API siembra datos ficticios al arrancar, para probar el panel s
 | Contraseña | `Clave1234` |
 | Contenido | 5 categorías, y gastos, ingresos y presupuestos de los dos últimos meses. En el mes actual Alimentación supera su presupuesto |
 
-Si el usuario demo ya existe no se vuelve a sembrar. Para empezar de cero, borra `silvern.db` y arranca de nuevo.
+Si el usuario demo ya existe no se vuelve a sembrar. Para empezar de cero, detén la API, borra `backend/Silvern.Api/silvern.db` y arranca de nuevo.
 
 La siembra se activa con `Seed:Enabled` en `backend/Silvern.Api/appsettings.Development.json`. Para desactivarla, ponlo en `false` o define la variable de entorno `Seed__Enabled=false`. Fuera de Development no hay siembra, porque `appsettings.json` no define `Seed:Enabled`.
 
