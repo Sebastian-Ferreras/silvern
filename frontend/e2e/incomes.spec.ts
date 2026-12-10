@@ -86,9 +86,14 @@ test.describe("ingresos, lista", () => {
 
 async function seedFilterData(page: Page, request: APIRequestContext) {
   const session = await signInNewUser(page, request);
-  await createIncome(request, session, { amount: 52000, date: "2026-12-01", source: "Salario", description: "Pago de diciembre" });
-  await createIncome(request, session, { amount: 8500, date: "2026-12-10", source: "Freelance", description: "Diseño de logo" });
-  await createIncome(request, session, { amount: 6000, date: "2026-12-20", source: "Venta", description: "Bicicleta usada" });
+  const incomes = [
+    { amount: 52000, date: "2026-12-01", source: "Salario", description: "Pago de diciembre" },
+    { amount: 8500, date: "2026-12-10", source: "Freelance", description: "Diseño de logo" },
+    { amount: 6000, date: "2026-12-20", source: "Venta", description: "Bicicleta usada" },
+  ];
+  for (const income of incomes) {
+    await createIncome(request, session, income);
+  }
 }
 
 function incomeRows(page: Page) {
@@ -103,17 +108,13 @@ test.describe("ingresos, filtros", () => {
 
     await page.getByLabel("Desde").fill("2026-12-10");
     await expect(incomeRows(page)).toHaveCount(2);
-
-    await page.getByLabel("Hasta").fill("2026-12-20");
-    await expect(incomeRows(page)).toHaveCount(2);
-    await expect(page.getByRole("row").filter({ hasText: "Diseño de logo" })).toBeVisible();
-    await expect(page.getByRole("row").filter({ hasText: "Bicicleta usada" })).toBeVisible();
-    await expect(page).toHaveURL(/from=2026-12-10&to=2026-12-20/);
-    await expect(page.getByText("2 filtros activos")).toBeVisible();
+    await expect(incomeRows(page).filter({ hasText: "Pago de diciembre" })).toHaveCount(0);
 
     await page.getByLabel("Hasta").fill("2026-12-10");
     await expect(incomeRows(page)).toHaveCount(1);
     await expect(incomeRows(page)).toContainText("Diseño de logo");
+    await expect(page).toHaveURL(/from=2026-12-10&to=2026-12-10/);
+    await expect(page.getByText("2 filtros activos")).toBeVisible();
   });
 
   test("limpiar filtros restaura la lista completa", async ({ page, request }) => {
