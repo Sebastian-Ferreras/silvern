@@ -317,7 +317,7 @@ test.describe("panel, presupuesto total", () => {
 
     await overCard.getByRole("link", { name: "Ver presupuestos" }).click();
 
-    await expect(page).toHaveURL(/\/budgets$/);
+    await expect(page).toHaveURL(/\/budgets\?year=2026&month=12$/);
   });
 
   test("una sola categoria excedida se nombra en singular", async ({ page, request }) => {
@@ -352,6 +352,6 @@ test.describe("panel, presupuesto total", () => {
 
     await page.getByRole("link", { name: "Crear presupuesto" }).click();
 
-    await expect(page).toHaveURL(/\/budgets$/);
+    await expect(page).toHaveURL(/\/budgets\?year=2026&month=12$/);
   });
 });

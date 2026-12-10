@@ -5,22 +5,25 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { CategorySummary } from "@/features/summary/api";
-import { BUDGETS_PATH } from "@/lib/routes";
+import { formatMonthName } from "@/lib/format";
+import { BUDGETS_PATH, getMonthHref } from "@/lib/routes";
+import type { YearMonth } from "@/lib/use-current-month";
 
 import { BudgetTotalCard } from "./budget-total-card";
 import { OverBudgetCard, type OverBudgetCategory } from "./over-budget-card";
 
 type DashboardSideProps = {
   categories: CategorySummary[];
-  monthName: string;
+  period: YearMonth;
 };
 
 function hasLimit(category: CategorySummary): category is OverBudgetCategory {
   return category.limit !== null;
 }
 
-export function DashboardSide({ categories, monthName }: DashboardSideProps) {
+export function DashboardSide({ categories, period }: DashboardSideProps) {
   const budgeted = categories.filter(hasLimit);
+  const budgetsHref = getMonthHref(BUDGETS_PATH, period);
 
   return (
     <div className="grid gap-4 min-[761px]:max-[1100px]:grid-cols-[repeat(auto-fit,minmax(300px,1fr))]">
@@ -31,7 +34,7 @@ export function DashboardSide({ categories, monthName }: DashboardSideProps) {
             title="Sin presupuestos este mes"
             description="Ponle un límite a tus categorías para saber cuándo te acercas o te pasas."
             actions={
-              <Link href={BUDGETS_PATH} className={buttonVariants()}>
+              <Link href={budgetsHref} className={buttonVariants()}>
                 <Plus data-icon="inline-start" />
                 Crear presupuesto
               </Link>
@@ -46,7 +49,8 @@ export function DashboardSide({ categories, monthName }: DashboardSideProps) {
           />
           <OverBudgetCard
             categories={budgeted.filter((category) => category.spent > category.limit)}
-            monthName={monthName}
+            monthName={formatMonthName(period.month)}
+            budgetsHref={budgetsHref}
           />
         </>
       )}

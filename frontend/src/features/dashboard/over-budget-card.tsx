@@ -6,7 +6,6 @@ import { Card } from "@/components/ui/card";
 import { getCategoryTint } from "@/features/categories/category-tint";
 import type { CategorySummary } from "@/features/summary/api";
 import { formatCount, formatMoney } from "@/lib/format";
-import { BUDGETS_PATH } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { DASHBOARD_CARD_CLASS } from "./dashboard-card";
@@ -20,9 +19,10 @@ export type OverBudgetCategory = CategorySummary & { limit: number };
 type OverBudgetCardProps = {
   categories: OverBudgetCategory[];
   monthName: string;
+  budgetsHref: string;
 };
 
-export function OverBudgetCard({ categories, monthName }: OverBudgetCardProps) {
+export function OverBudgetCard({ categories, monthName, budgetsHref }: OverBudgetCardProps) {
   const titleId = useId();
 
   if (categories.length === 0) {
@@ -71,7 +71,7 @@ export function OverBudgetCard({ categories, monthName }: OverBudgetCardProps) {
         ))}
       </ul>
       <Link
-        href={BUDGETS_PATH}
+        href={budgetsHref}
         className="group flex items-center justify-center gap-1.5 border-t p-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >
         Ver presupuestos

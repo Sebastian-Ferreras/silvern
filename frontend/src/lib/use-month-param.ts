@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 import { formatMonthYear } from "@/lib/format";
+import { getMonthHref } from "@/lib/routes";
 import { useCurrentMonth, type YearMonth } from "@/lib/use-current-month";
 
 export const MIN_PERIOD_YEAR = 2000;
@@ -46,7 +47,7 @@ export function useMonthParam() {
     if (!latestPeriod.current) return;
     const next = shiftMonth(latestPeriod.current, offset);
     latestPeriod.current = next;
-    router.replace(`${pathname}?year=${next.year}&month=${next.month}`, { scroll: false });
+    router.replace(getMonthHref(pathname, next), { scroll: false });
   }
 
   return {
