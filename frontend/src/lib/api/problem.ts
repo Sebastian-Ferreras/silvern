@@ -13,7 +13,11 @@ export type ApiFailure =
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_TOO_MANY_REQUESTS = 429;
 const HTTP_BAD_REQUEST = 400;
+const HTTP_CONFLICT = 409;
+const HTTP_NOT_FOUND = 404;
 const FALLBACK_MESSAGE = "Ocurrió un error inesperado";
+
+export const OFFLINE_MESSAGE = "No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.";
 
 // La API entrega las claves de errors en PascalCase y los formularios usan camelCase
 export function readFieldErrors(problem: unknown): FieldErrors {
@@ -42,6 +46,14 @@ export function readApiFailure(status: number, problem: unknown): ApiFailure {
     return { kind: "validation", message, fieldErrors: readFieldErrors(problem) };
   }
   return { kind: "other", status, message };
+}
+
+export function isConflict(failure: ApiFailure): boolean {
+  return failure.kind === "other" && failure.status === HTTP_CONFLICT;
+}
+
+export function isNotFound(failure: ApiFailure): boolean {
+  return failure.kind === "other" && failure.status === HTTP_NOT_FOUND;
 }
 
 // fetch rechaza con TypeError cuando no hay conexion con el servidor

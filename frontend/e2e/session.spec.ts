@@ -41,4 +41,20 @@ test.describe("sesion", () => {
     await expect(page).toHaveURL(/\/login\?reason=expired$/);
     await expect(page.getByText("Tu sesión expiró")).toBeVisible();
   });
+
+  test("un token que la API rechaza lleva al login con el aviso desde gastos", async ({ page }) => {
+    const rejectedSession = {
+      token: "token-rechazado",
+      expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+      user: { id: 1, name: "Demo", email: "demo@silvern.test" },
+    };
+    await page.addInitScript((session) => {
+      window.localStorage.setItem("silvern.session", JSON.stringify(session));
+    }, rejectedSession);
+
+    await page.goto("/expenses");
+
+    await expect(page).toHaveURL(/\/login\?reason=expired$/);
+    await expect(page.getByText("Tu sesión expiró")).toBeVisible();
+  });
 });

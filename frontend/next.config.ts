@@ -1,9 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Evita que next dev regenere AGENTS.md con instrucciones genericas
+  agentRules: false,
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: { agentUpgrade: false },
   turbopack: {
     rules: {
       "*.css": {
