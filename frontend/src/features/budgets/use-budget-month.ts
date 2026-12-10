@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 import { formatMonthYear } from "@/lib/format";
 import { useCurrentMonth, type YearMonth } from "@/lib/use-current-month";
@@ -35,9 +36,16 @@ export function useBudgetMonth() {
   const currentMonth = useCurrentMonth();
   const period = readMonth(params) ?? currentMonth;
 
+  // La URL tarda en reflejar un cambio, y dos clics seguidos partirian del mismo mes y perderian el primero
+  const latestPeriod = useRef(period);
+  useEffect(() => {
+    latestPeriod.current = period;
+  }, [period]);
+
   function goTo(offset: number) {
-    if (!period) return;
-    const next = shiftMonth(period, offset);
+    if (!latestPeriod.current) return;
+    const next = shiftMonth(latestPeriod.current, offset);
+    latestPeriod.current = next;
     router.replace(`${pathname}?year=${next.year}&month=${next.month}`, { scroll: false });
   }
 
