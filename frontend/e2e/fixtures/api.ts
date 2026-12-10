@@ -1,4 +1,4 @@
-import type { APIRequestContext } from "@playwright/test";
+import type { APIRequestContext, APIResponse } from "@playwright/test";
 
 import { API_URL } from "../constants";
 import type { TestUser } from "./users";
@@ -11,7 +11,7 @@ export type TestSession = {
 
 export type PaymentMethod = "Cash" | "Card" | "Transfer";
 
-async function expectOk(response: Awaited<ReturnType<APIRequestContext["get"]>>, action: string) {
+async function expectOk(response: APIResponse, action: string) {
   if (!response.ok()) throw new Error(`No se pudo ${action}: ${response.status()}`);
 }
 
