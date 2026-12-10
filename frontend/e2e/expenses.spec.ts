@@ -213,6 +213,93 @@ test.describe("gastos, formulario", () => {
   });
 });
 
+test.describe("gastos, eliminar", () => {
+  test("confirmar elimina el gasto y actualiza la paginacion", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await seedNumberedExpenses(request, session);
+    await page.goto("/expenses");
+    await expect(page.getByText(`Mostrando 1–${PAGE_SIZE} de ${TOTAL_EXPENSES}`)).toBeVisible();
+
+    await page.getByRole("button", { name: "Eliminar Gasto 11" }).click();
+    const dialog = page.getByRole("dialog", { name: "¿Eliminar este gasto?" });
+    await expect(dialog).toContainText("«Gasto 11» de $111.00 del 11 dic");
+    await dialog.getByRole("button", { name: "Eliminar gasto" }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText("Gasto eliminado")).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: "Gasto 11" })).toHaveCount(0);
+    await expect(page.getByText(`Mostrando 1–${PAGE_SIZE} de ${PAGE_SIZE}`)).toBeVisible();
+  });
+
+  test("eliminar el unico gasto de la ultima pagina vuelve a la pagina anterior", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await seedNumberedExpenses(request, session);
+    await page.goto("/expenses");
+    await page.getByRole("button", { name: "Siguiente" }).click();
+    await expect(page.getByText(`Mostrando ${TOTAL_EXPENSES}–${TOTAL_EXPENSES} de ${TOTAL_EXPENSES}`)).toBeVisible();
+
+    await page.getByRole("button", { name: /^Eliminar Gasto/ }).click();
+    await page.getByRole("dialog", { name: "¿Eliminar este gasto?" }).getByRole("button", { name: "Eliminar gasto" }).click();
+
+    await expect(page.getByText(`Mostrando 1–${PAGE_SIZE} de ${PAGE_SIZE}`)).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: "Gasto " })).toHaveCount(PAGE_SIZE);
+  });
+
+  test("cancelar conserva el gasto", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const category = await createCategory(request, session, "Alimentación");
+    await createExpense(request, session, {
+      categoryId: category.id,
+      amount: 2340,
+      date: "2026-12-08",
+      description: "Supermercado",
+    });
+    await page.goto("/expenses");
+
+    await page.getByRole("button", { name: "Eliminar Supermercado" }).click();
+    const dialog = page.getByRole("dialog", { name: "¿Eliminar este gasto?" });
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("row").filter({ hasText: "Supermercado" })).toBeVisible();
+    await expect(page.getByText("Gasto eliminado")).toHaveCount(0);
+  });
+
+  test("eliminar un gasto que ya no existe muestra el aviso y actualiza la lista", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const category = await createCategory(request, session, "Alimentación");
+    await createExpense(request, session, { categoryId: category.id, amount: 100, date: "2026-12-01", description: "Almuerzo" });
+    const gone = await createExpense(request, session, {
+      categoryId: category.id,
+      amount: 200,
+      date: "2026-12-02",
+      description: "Supermercado",
+    });
+    await page.goto("/expenses");
+
+    await page.getByRole("button", { name: "Eliminar Supermercado" }).click();
+    await deleteExpense(request, session, gone.id);
+    await page.getByRole("dialog", { name: "¿Eliminar este gasto?" }).getByRole("button", { name: "Eliminar gasto" }).click();
+
+    await expect(page.getByRole("dialog", { name: "Este gasto ya no existe" })).toBeVisible();
+    await page.getByRole("button", { name: "Entendido" }).click();
+    await expect(page.getByRole("row").filter({ hasText: "Supermercado" })).toHaveCount(0);
+    await expect(page.getByRole("row").filter({ hasText: "Almuerzo" })).toBeVisible();
+  });
+});
+
+async function seedNumberedExpenses(request: APIRequestContext, session: TestSession) {
+  const category = await createCategory(request, session, "Varios");
+  for (let day = 1; day <= TOTAL_EXPENSES; day++) {
+    await createExpense(request, session, {
+      categoryId: category.id,
+      amount: 100 + day,
+      date: `2026-12-${String(day).padStart(2, "0")}`,
+      description: `Gasto ${day}`,
+    });
+  }
+}
+
 async function seedFilterData(page: Page, request: APIRequestContext) {
   const session: TestSession = await signInNewUser(page, request);
   const food = await createCategory(request, session, "Alimentación");
