@@ -179,3 +179,58 @@ test.describe("categorias, eliminar", () => {
     await expect(page.getByRole("article").getByRole("heading")).toHaveText(["Vivienda"]);
   });
 });
+
+// El mosaico mide el mes en curso, por eso las fechas se calculan en vez de fijarlas
+function dayOfCurrentMonth(day: number): string {
+  const today = new Date();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  return `${today.getFullYear()}-${month}-${String(day).padStart(2, "0")}`;
+}
+
+test.describe("categorias, gasto del mes", () => {
+  test("con gastos del mes muestra conteo, monto y porcentaje", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const food = await createCategory(request, session, "Alimentos");
+    const transport = await createCategory(request, session, "Transporte");
+    await createExpense(request, session, { categoryId: food.id, amount: 100, date: dayOfCurrentMonth(1), description: "Almuerzo" });
+    await createExpense(request, session, { categoryId: food.id, amount: 200, date: dayOfCurrentMonth(2), description: "Cena" });
+    await createExpense(request, session, { categoryId: transport.id, amount: 100, date: dayOfCurrentMonth(3), description: "Taxi" });
+
+    await page.goto("/categories");
+
+    const foodTile = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Alimentos" }) });
+    await expect(foodTile.getByText("2 gastos")).toBeVisible();
+    await expect(foodTile.getByText("$300.00")).toBeVisible();
+    await expect(foodTile.getByText("75 %")).toBeVisible();
+
+    const transportTile = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Transporte" }) });
+    await expect(transportTile.getByText("1 gasto", { exact: true })).toBeVisible();
+    await expect(transportTile.getByText("$100.00")).toBeVisible();
+    await expect(transportTile.getByText("25 %")).toBeVisible();
+  });
+
+  test("sin gastos el mosaico muestra ceros", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await createCategory(request, session, "Salud");
+
+    await page.goto("/categories");
+
+    const tile = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Salud" }) });
+    await expect(tile.getByText("0 gastos")).toBeVisible();
+    await expect(tile.getByText("$0.00")).toBeVisible();
+    await expect(tile.getByText("0 %")).toBeVisible();
+  });
+
+  test("un gasto de otro mes cuenta pero no suma al mes", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const category = await createCategory(request, session, "Viajes");
+    await createExpense(request, session, { categoryId: category.id, amount: 500, date: "2020-01-15", description: "Vuelo" });
+
+    await page.goto("/categories");
+
+    const tile = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Viajes" }) });
+    await expect(tile.getByText("1 gasto", { exact: true })).toBeVisible();
+    await expect(tile.getByText("$0.00")).toBeVisible();
+    await expect(tile.getByText("0 %")).toBeVisible();
+  });
+});
