@@ -57,3 +57,21 @@ export function useSaveExpense(expense?: Expense) {
     },
   });
 }
+
+export function useDeleteExpense(expense: Expense) {
+  const refresh = useRefreshAfterChange();
+
+  return useMutation({
+    mutationFn: async () => {
+      const { error, response } = await apiClient.DELETE("/api/expenses/{id}", {
+        params: { path: { id: expense.id } },
+      });
+
+      if (!response.ok) throw new ExpenseRequestError(readApiFailure(response.status, error));
+    },
+    onSuccess: refresh,
+    onError: (error) => {
+      if (error instanceof ExpenseRequestError) void refresh();
+    },
+  });
+}

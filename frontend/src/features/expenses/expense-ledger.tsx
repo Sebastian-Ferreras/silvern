@@ -13,16 +13,15 @@ import { Card } from "@/components/ui/card";
 import { getCategoryTint } from "@/features/categories/category-tint";
 import { formatMoney, formatShortDate } from "@/lib/format";
 
-import { EXPENSES_PAGE_SIZE, type Expense } from "./api";
+import { EXPENSES_PAGE_SIZE, NO_DESCRIPTION_LABEL, type Expense } from "./api";
 import { PAYMENT_METHODS } from "./payment-methods";
 import { ExpenseFilterBar } from "./expense-filters";
+import { ExpenseDeleteButton } from "./expense-delete-button";
 import { ExpenseFormDialog } from "./expense-form-dialog";
 import { ExpenseNotFoundDialog } from "./expense-not-found-dialog";
 import { NewExpenseButton } from "./new-expense-button";
 import { useExpenseFilters } from "./use-expense-filters";
 import { useExpenses } from "./use-expenses";
-
-const NO_DESCRIPTION_LABEL = "Sin descripción";
 
 function toLedgerRow(expense: Expense, onNotFound: () => void) {
   const method = PAYMENT_METHODS[expense.paymentMethod];
@@ -37,15 +36,18 @@ function toLedgerRow(expense: Expense, onNotFound: () => void) {
     amount: formatMoney(expense.amount, "-"),
     tone: "negative" as const,
     actions: (
-      <ExpenseFormDialog
-        expense={expense}
-        onNotFound={onNotFound}
-        trigger={
-          <Button variant="ghost" size="icon" aria-label={`Editar ${expense.description || NO_DESCRIPTION_LABEL}`} title="Editar">
-            <Pencil />
-          </Button>
-        }
-      />
+      <>
+        <ExpenseFormDialog
+          expense={expense}
+          onNotFound={onNotFound}
+          trigger={
+            <Button variant="ghost" size="icon" aria-label={`Editar ${expense.description || NO_DESCRIPTION_LABEL}`} title="Editar">
+              <Pencil />
+            </Button>
+          }
+        />
+        <ExpenseDeleteButton expense={expense} onNotFound={onNotFound} />
+      </>
     ),
   };
 }
@@ -69,6 +71,11 @@ function ExpenseLedgerContent({ onNotFound }: { onNotFound: () => void }) {
   // Al cambiar los filtros se vuelve a la primera pagina sin un efecto
   const page = pageState.key === filtersKey ? pageState.page : 1;
   const { data, isPending, isError, refetch } = useExpenses(page, filters, !hasInvalidRange);
+
+  // Si se elimina el ultimo gasto de la ultima pagina, esa pagina deja de existir
+  if (data && page > 1 && data.items.length === 0 && data.totalCount > 0) {
+    setPageState({ key: filtersKey, page: data.totalPages });
+  }
 
   const filterBar = (
     <ExpenseFilterBar

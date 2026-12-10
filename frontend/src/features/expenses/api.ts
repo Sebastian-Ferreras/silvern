@@ -30,6 +30,7 @@ export type ExpensePage = {
 
 export const EXPENSES_QUERY_KEY = ["expenses"] as const;
 export const EXPENSES_PAGE_SIZE = 10;
+export const NO_DESCRIPTION_LABEL = "Sin descripción";
 
 export async function fetchExpensePage(page: number, filters: ExpenseFilters): Promise<ExpensePage> {
   const { data, error } = await apiClient.GET("/api/expenses", {
