@@ -78,3 +78,16 @@ export async function deleteIncome(request: APIRequestContext, session: TestSess
   });
   await expectOk(response, "eliminar el ingreso");
 }
+
+export async function createBudget(
+  request: APIRequestContext,
+  session: TestSession,
+  budget: { categoryId: number; year: number; month: number; limitAmount: number },
+) {
+  const response = await request.post(`${API_URL}/api/budgets`, {
+    data: budget,
+    headers: { Authorization: `Bearer ${session.token}` },
+  });
+  await expectOk(response, "crear el presupuesto");
+  return (await response.json()) as { id: number };
+}
