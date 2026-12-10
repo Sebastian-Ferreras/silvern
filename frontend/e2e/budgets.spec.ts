@@ -299,6 +299,21 @@ test.describe("presupuestos, formulario", () => {
     await expect(budgetCard(page, "Transporte")).toContainText("$0.00 de $1,500.00");
   });
 
+  test("al editar la descripcion nombra la categoria y el mes elegidos", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    const transport = await createCategory(request, session, "Transporte");
+    await createCategory(request, session, "Ocio");
+    await createBudget(request, session, { categoryId: transport.id, year: 2026, month: 12, limitAmount: 1000 });
+    await page.goto(DECEMBER_2026);
+
+    await page.getByRole("button", { name: "Editar presupuesto de Transporte" }).click();
+    const dialog = page.getByRole("dialog", { name: "Editar presupuesto" });
+    await pickOption(page, "Categoría", "Ocio");
+    await pickOption(page, "Mes", "Noviembre");
+
+    await expect(dialog.getByText("Ajusta el límite de Ocio para noviembre.")).toBeVisible();
+  });
+
   test("los obligatorios, el año fuera de rango y el limite cero se rechazan antes de enviar", async ({
     page,
     request,
