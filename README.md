@@ -7,6 +7,7 @@ Proyecto de la Tarea 3 de Programación III.
 ## Requisitos
 
 - [.NET SDK 10](https://dotnet.microsoft.com/download)
+- [Node.js 24](https://nodejs.org) y npm, solo para la interfaz
 
 ## Configuración
 
@@ -37,6 +38,50 @@ dotnet run --project backend/Silvern.Api
 ```
 
 Al arrancar, la API crea la base SQLite `silvern.db` y aplica las migraciones pendientes. Swagger queda disponible en `http://localhost:5052/swagger`.
+
+## Interfaz web
+
+La interfaz es una aplicación Next.js en `frontend/`. Necesita la API en marcha, porque el navegador la llama directamente.
+
+1. Con la API corriendo (ver [Cómo ejecutar](#cómo-ejecutar)), instala las dependencias y copia la plantilla de variables:
+
+   ```bash
+   cd frontend
+   npm ci
+   cp .env.example .env.local
+   ```
+
+2. `.env.local` define `NEXT_PUBLIC_API_URL`, la dirección de la API. Con el valor de la plantilla (`http://localhost:5052`) no hace falta cambiar nada. Está en `.gitignore`.
+
+3. Arranca la interfaz:
+
+   ```bash
+   npm run dev
+   ```
+
+   Se abre en `http://localhost:3000`, el único origen que la API admite por CORS (`Cors:AllowedOrigins`). Usa siempre `localhost`, no `127.0.0.1`. En desarrollo puedes entrar con el usuario de [Datos de demo](#datos-de-demo).
+
+| Comando | Qué hace |
+|---|---|
+| `npm run lint` | ESLint sin advertencias |
+| `npm run typecheck` | Revisión de tipos con TypeScript |
+| `npm run build` | Compilación de producción |
+| `npm run api:generate` | Regenera `src/lib/api/schema.d.ts` desde el Swagger de la API, que debe estar corriendo; el archivo es generado y no se edita a mano |
+| `npm run test:e2e` | Pruebas E2E con Playwright |
+
+La sesión dura lo que el token (60 minutos): al vencer, o si la API responde 401, la interfaz vuelve al login con el aviso "Tu sesión expiró".
+
+### Pruebas E2E
+
+Las pruebas de `frontend/e2e` levantan solas la API (con una base SQLite nueva en `frontend/e2e/.data`, sin semilla y con una clave JWT de prueba) y la interfaz. No necesitan `.env` ni `.env.local`. La primera vez instala el navegador:
+
+```bash
+cd frontend
+npx playwright install chromium
+npm run test:e2e
+```
+
+Si ya tienes `npm run dev` corriendo en el puerto 3000, las pruebas lo reutilizan. La API de las pruebas usa el puerto 5052 y no reutiliza una existente, así que detén la tuya antes de correrlas. En el CI corren en su propio job y suben el reporte HTML como artefacto.
 
 ## Pruebas
 
@@ -359,6 +404,10 @@ backend/
 ├── Silvern.Infrastructure/  EF Core, SQLite, repositorios y seguridad
 ├── Silvern.Api/             Controladores, manejo de errores y configuración
 └── Silvern.Tests/           Pruebas unitarias y de integración
+frontend/
+├── src/                     Interfaz Next.js (app, features, components, lib)
+├── e2e/                     Pruebas E2E con Playwright
+└── brand/                   Kit de marca (logos y tokens)
 ```
 
 Las dependencias apuntan hacia adentro: Api usa Application e Infrastructure, Infrastructure usa Application y Application usa Domain. Domain no depende de nadie.
