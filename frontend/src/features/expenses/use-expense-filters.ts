@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams, type ReadonlyURLSearchParams } from "next/navigation";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { EMPTY_FILTERS, type ExpenseFilters } from "./api";
 import { PAYMENT_METHODS, type PaymentMethod } from "./payment-methods";
@@ -47,7 +47,14 @@ export function useExpenseFilters() {
   const pathname = usePathname();
   const filters = useMemo(() => parseFilters(params), [params]);
 
+  // La URL tarda en reflejar un cambio, y dos cambios seguidos partirian de los mismos filtros y perderian el primero
+  const latestFilters = useRef(filters);
+  useEffect(() => {
+    latestFilters.current = filters;
+  }, [filters]);
+
   function replaceFilters(next: ExpenseFilters) {
+    latestFilters.current = next;
     const search = toSearch(next);
     router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false });
   }
@@ -60,7 +67,7 @@ export function useExpenseFilters() {
     filters,
     activeCount,
     hasInvalidRange,
-    updateFilters: (patch: Partial<ExpenseFilters>) => replaceFilters({ ...filters, ...patch }),
+    updateFilters: (patch: Partial<ExpenseFilters>) => replaceFilters({ ...latestFilters.current, ...patch }),
     clearFilters: () => replaceFilters(EMPTY_FILTERS),
   };
 }
