@@ -1,3 +1,5 @@
+export const NO_DESCRIPTION_LABEL = "Sin descripción";
+
 const MONTH_LABELS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"] as const;
 const MINUS_SIGN = "−";
 
@@ -24,7 +26,7 @@ export function toIsoDate(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
-const MONTH_NAMES = [
+export const MONTH_NAMES = [
   "Enero",
   "Febrero",
   "Marzo",
@@ -39,6 +41,26 @@ const MONTH_NAMES = [
   "Diciembre",
 ] as const;
 
+export function formatMonthName(month: number): string {
+  return MONTH_NAMES[month - 1].toLocaleLowerCase("es");
+}
+
 export function formatMonthYear(date: Date): string {
   return `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+const DATE_RANGE_LABEL = "Fechas";
+
+// Un rango cuenta como mes completo si va del primer al ultimo dia del mismo mes
+export function getDateRangeLabel({ from, to }: { from: string; to: string }): string {
+  if (!from || !to) return DATE_RANGE_LABEL;
+
+  const start = parseLocalDate(from);
+  const end = parseLocalDate(to);
+  const firstDay = new Date(start.getFullYear(), start.getMonth(), 1);
+  const lastDay = new Date(start.getFullYear(), start.getMonth() + 1, 0);
+
+  return from === toIsoDate(firstDay) && to === toIsoDate(lastDay) && end.getMonth() === start.getMonth()
+    ? formatMonthYear(start)
+    : DATE_RANGE_LABEL;
 }

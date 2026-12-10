@@ -1,29 +1,30 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState, type ReactElement } from "react";
+import type { ReactElement } from "react";
 import { Controller, useForm, useWatch, type FieldPath } from "react-hook-form";
 import { toast } from "sonner";
 
 import { FormDialog } from "@/components/feedback/form-dialog";
-import { FieldError, FieldErrorSlot } from "@/components/form/field-error";
-import { FIELD_INPUT_CLASS } from "@/components/form/field-input";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { DateField } from "@/components/form/date-field";
+import { DescriptionField } from "@/components/form/description-field";
+import { FieldErrorSlot } from "@/components/form/field-error";
+import { handleSaveError } from "@/components/form/handle-save-error";
+import { MoneyField } from "@/components/form/money-field";
+import { RecordFormDialog, type RecordFormSession } from "@/components/form/record-form-dialog";
+import { SelectField } from "@/components/form/select-field";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { useAllCategories } from "@/features/categories/use-all-categories";
-import { fieldError, isNetworkError, isNotFound, OFFLINE_MESSAGE } from "@/lib/api/problem";
-import { toIsoDate } from "@/lib/format";
+import { toAmountInput } from "@/lib/amount";
 
 import type { Expense } from "./api";
 import { PAYMENT_METHODS, type PaymentMethod } from "./payment-methods";
 import { EXPENSE_DESCRIPTION_MAX_LENGTH, expenseSchema, isPaymentMethod, type ExpenseValues } from "./schemas";
-import { ExpenseRequestError, useSaveExpense } from "./use-expense-mutations";
+import { useSaveExpense } from "./use-expense-mutations";
 
 const FIELD_NAMES: FieldPath<ExpenseValues>[] = ["amount", "date", "categoryId", "paymentMethod", "description"];
+const SAVE_ERROR_TITLE = "No pudimos guardar el gasto";
 const PAYMENT_OPTIONS = Object.entries(PAYMENT_METHODS).map(([value, { label, icon }]) => ({
   value: value as PaymentMethod,
   label,
@@ -37,41 +38,16 @@ type ExpenseFormDialogProps = {
 };
 
 export function ExpenseFormDialog({ trigger, expense, onNotFound }: ExpenseFormDialogProps) {
-  const [open, setOpen] = useState(false);
-  // Cada apertura monta un formulario nuevo para que no conserve lo escrito antes
-  // La fecha de hoy se toma al abrir porque new Date() no puede evaluarse durante el prerender
-  const [session, setSession] = useState<{ key: number; today: string } | null>(null);
-
-  function handleOpenChange(next: boolean) {
-    if (next) setSession((current) => ({ key: (current?.key ?? 0) + 1, today: toIsoDate(new Date()) }));
-    setOpen(next);
-  }
-
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger render={trigger} />
-      {session && (
-        <ExpenseForm
-          key={session.key}
-          expense={expense}
-          today={session.today}
-          onSaved={() => setOpen(false)}
-          onNotFound={() => {
-            setOpen(false);
-            onNotFound?.();
-          }}
-        />
-      )}
-    </Dialog>
+    <RecordFormDialog
+      trigger={trigger}
+      onNotFound={onNotFound}
+      renderForm={(session) => <ExpenseForm expense={expense} {...session} />}
+    />
   );
 }
 
-type ExpenseFormProps = {
-  expense?: Expense;
-  today: string;
-  onSaved: () => void;
-  onNotFound: () => void;
-};
+type ExpenseFormProps = RecordFormSession & { expense?: Expense };
 
 function ExpenseForm({ expense, today, onSaved, onNotFound }: ExpenseFormProps) {
   const { mutateAsync } = useSaveExpense(expense);
@@ -85,7 +61,7 @@ function ExpenseForm({ expense, today, onSaved, onNotFound }: ExpenseFormProps) 
   } = useForm<ExpenseValues>({
     resolver: zodResolver(expenseSchema),
     defaultValues: {
-      amount: expense ? expense.amount.toFixed(2) : "",
+      amount: expense ? toAmountInput(expense.amount) : "",
       date: expense?.date ?? today,
       categoryId: expense ? String(expense.categoryId) : "",
       paymentMethod: expense?.paymentMethod ?? "",
@@ -97,26 +73,7 @@ function ExpenseForm({ expense, today, onSaved, onNotFound }: ExpenseFormProps) 
     try {
       await mutateAsync(values);
     } catch (error) {
-      if (!(error instanceof ExpenseRequestError)) {
-        toast.error("No pudimos guardar el gasto", {
-          description: isNetworkError(error) ? OFFLINE_MESSAGE : undefined,
-        });
-        return;
-      }
-
-      const { failure } = error;
-      if (isNotFound(failure)) {
-        onNotFound();
-        return;
-      }
-
-      if (failure.kind === "validation") {
-        const matched = FIELD_NAMES.filter((name) => fieldError(failure.fieldErrors, name));
-        for (const name of matched) setError(name, { message: fieldError(failure.fieldErrors, name) });
-        if (matched.length === 0) toast.error("No pudimos guardar el gasto", { description: failure.message });
-      } else {
-        toast.error("No pudimos guardar el gasto", { description: failure.message });
-      }
+      handleSaveError(error, { title: SAVE_ERROR_TITLE, fieldNames: FIELD_NAMES, setError, onNotFound });
       return;
     }
 
@@ -139,77 +96,31 @@ function ExpenseForm({ expense, today, onSaved, onNotFound }: ExpenseFormProps) 
       onSubmit={handleSubmit(onSubmit)}
     >
       <div className="grid gap-4 min-[480px]:grid-cols-2">
-        <div className="grid gap-1.5">
-          <Label htmlFor="expense-amount" className="text-[13px] font-medium">
-            Monto
-          </Label>
-          <div className="relative">
-            <span aria-hidden className="absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">
-              $
-            </span>
-            <Input
-              id="expense-amount"
-              inputMode="decimal"
-              autoComplete="off"
-              autoFocus
-              placeholder="0.00"
-              className={`${FIELD_INPUT_CLASS} pl-7`}
-              aria-invalid={errors.amount ? true : undefined}
-              aria-describedby={errors.amount ? "expense-amount-error" : undefined}
-              {...register("amount")}
-            />
-          </div>
-          <FieldErrorSlot id="expense-amount-error" message={errors.amount?.message} />
-        </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor="expense-date" className="text-[13px] font-medium">
-            Fecha
-          </Label>
-          <Input
-            id="expense-date"
-            type="date"
-            className={FIELD_INPUT_CLASS}
-            aria-invalid={errors.date ? true : undefined}
-            aria-describedby={errors.date ? "expense-date-error" : undefined}
-            {...register("date")}
-          />
-          <FieldErrorSlot id="expense-date-error" message={errors.date?.message} />
-        </div>
+        <MoneyField
+          id="expense-amount"
+          label="Monto"
+          autoFocus
+          error={errors.amount?.message}
+          registration={register("amount")}
+        />
+        <DateField id="expense-date" label="Fecha" error={errors.date?.message} registration={register("date")} />
       </div>
 
-      <div className="grid gap-1.5">
-        <Label id="expense-category-label" className="text-[13px] font-medium">
-          Categoría
-        </Label>
-        <Controller
-          control={control}
-          name="categoryId"
-          render={({ field }) => (
-            <Select
-              items={categoryItems}
-              value={field.value || null}
-              onValueChange={(value) => field.onChange(value ?? "")}
-            >
-              <SelectTrigger
-                aria-labelledby="expense-category-label"
-                aria-invalid={errors.categoryId ? true : undefined}
-                aria-describedby={errors.categoryId ? "expense-category-error" : undefined}
-                className={`${FIELD_INPUT_CLASS} w-full`}
-              >
-                <SelectValue placeholder="Elige una categoría" />
-              </SelectTrigger>
-              <SelectContent alignItemWithTrigger={false}>
-                {categoryItems.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        />
-        <FieldErrorSlot id="expense-category-error" message={errors.categoryId?.message} />
-      </div>
+      <Controller
+        control={control}
+        name="categoryId"
+        render={({ field }) => (
+          <SelectField
+            id="expense-category"
+            label="Categoría"
+            placeholder="Elige una categoría"
+            items={categoryItems}
+            value={field.value}
+            onChange={field.onChange}
+            error={errors.categoryId?.message}
+          />
+        )}
+      />
 
       <div className="grid gap-1.5">
         <Label id="expense-method-label" className="text-[13px] font-medium">
@@ -233,26 +144,14 @@ function ExpenseForm({ expense, today, onSaved, onNotFound }: ExpenseFormProps) 
         <FieldErrorSlot id="expense-method-error" message={errors.paymentMethod?.message} />
       </div>
 
-      <div className="grid gap-1.5">
-        <Label htmlFor="expense-description" className="text-[13px] font-medium">
-          Descripción <span className="font-normal text-muted-foreground">(opcional)</span>
-        </Label>
-        <Textarea
-          id="expense-description"
-          placeholder="¿En qué lo gastaste?"
-          className="h-[76px] bg-card px-3 text-sm dark:bg-card"
-          aria-invalid={errors.description ? true : undefined}
-          aria-describedby={errors.description ? "expense-description-error" : undefined}
-          {...register("description")}
-        />
-        {errors.description ? (
-          <FieldError id="expense-description-error" message={errors.description.message} />
-        ) : (
-          <p className="text-right text-xs text-muted-foreground">
-            {descriptionLength}/{EXPENSE_DESCRIPTION_MAX_LENGTH}
-          </p>
-        )}
-      </div>
+      <DescriptionField
+        id="expense-description"
+        placeholder="¿En qué lo gastaste?"
+        length={descriptionLength}
+        maxLength={EXPENSE_DESCRIPTION_MAX_LENGTH}
+        error={errors.description?.message}
+        registration={register("description")}
+      />
     </FormDialog>
   );
 }

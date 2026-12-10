@@ -12,10 +12,11 @@ import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fieldError, isConflict, isNetworkError, OFFLINE_MESSAGE } from "@/lib/api/problem";
+import { ApiRequestError } from "@/lib/api/request-error";
 
 import type { Category } from "./api";
 import { CATEGORY_NAME_MAX_LENGTH, categorySchema, type CategoryValues } from "./schemas";
-import { CategoryRequestError, useSaveCategory } from "./use-category-mutations";
+import { useSaveCategory } from "./use-category-mutations";
 
 const NAME_ERROR_ID = "category-name-error";
 
@@ -59,7 +60,7 @@ function CategoryForm({ category, onSaved }: { category?: Category; onSaved: () 
     try {
       await mutateAsync(values);
     } catch (error) {
-      if (!(error instanceof CategoryRequestError)) {
+      if (!(error instanceof ApiRequestError)) {
         toast.error("No pudimos guardar la categoría", {
           description: isNetworkError(error) ? OFFLINE_MESSAGE : undefined,
         });

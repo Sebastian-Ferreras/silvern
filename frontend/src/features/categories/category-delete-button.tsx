@@ -7,10 +7,11 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/feedback/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { isConflict, isNetworkError, OFFLINE_MESSAGE } from "@/lib/api/problem";
+import { ApiRequestError } from "@/lib/api/request-error";
 
 import type { Category } from "./api";
 import { CategoryBlockedDialog } from "./category-blocked-dialog";
-import { CategoryRequestError, useDeleteCategory } from "./use-category-mutations";
+import { useDeleteCategory } from "./use-category-mutations";
 
 export function CategoryDeleteButton({ category }: { category: Category }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -25,12 +26,12 @@ export function CategoryDeleteButton({ category }: { category: Category }) {
       },
       onError: (error) => {
         setConfirmOpen(false);
-        if (error instanceof CategoryRequestError && isConflict(error.failure)) {
+        if (error instanceof ApiRequestError && isConflict(error.failure)) {
           setBlockedOpen(true);
           return;
         }
         toast.error("No pudimos eliminar la categoría", {
-          description: error instanceof CategoryRequestError ? error.message : isNetworkError(error) ? OFFLINE_MESSAGE : undefined,
+          description: error instanceof ApiRequestError ? error.message : isNetworkError(error) ? OFFLINE_MESSAGE : undefined,
         });
       },
     });
