@@ -2,7 +2,9 @@ import { Loader2 } from "lucide-react";
 import type { FormEventHandler, ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { DialogClose, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+
+import { DialogShell } from "./dialog-shell";
 
 type FormDialogProps = {
   title: string;
@@ -15,10 +17,7 @@ type FormDialogProps = {
 
 export function FormDialog({ title, description, submitLabel, isSubmitting, onSubmit, children }: FormDialogProps) {
   return (
-    <DialogContent
-      showCloseButton={false}
-      className="max-w-[calc(100%-2rem)] gap-0 rounded-xl p-0 shadow-lg ring-0 border sm:max-w-[440px]"
-    >
+    <DialogShell>
       <form onSubmit={onSubmit} noValidate>
         <div className="px-6 pt-[22px] pb-1">
           <DialogTitle className="text-[17px] leading-normal font-semibold tracking-[-0.01em]">{title}</DialogTitle>
@@ -39,6 +38,6 @@ export function FormDialog({ title, description, submitLabel, isSubmitting, onSu
           </Button>
         </div>
       </form>
-    </DialogContent>
+    </DialogShell>
   );
 }

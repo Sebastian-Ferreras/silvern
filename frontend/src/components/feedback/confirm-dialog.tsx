@@ -2,8 +2,10 @@ import { Loader2, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+
+import { DialogShell } from "./dialog-shell";
 
 const TONE_CLASSES = {
   negative: "bg-destructive-soft text-destructive",
@@ -23,10 +25,7 @@ type MessageDialogProps = {
 export function MessageDialog({ open, onOpenChange, icon: Icon, tone, title, description, children }: MessageDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        showCloseButton={false}
-        className="max-w-[calc(100%-2rem)] gap-0 rounded-xl border p-0 shadow-lg ring-0 sm:max-w-[440px]"
-      >
+      <DialogShell>
         <div className="flex gap-4 px-6 pt-[22px] pb-4">
           <span className={cn("grid size-10 flex-none place-items-center rounded-full", TONE_CLASSES[tone])}>
             <Icon aria-hidden className="size-5" />
@@ -37,7 +36,7 @@ export function MessageDialog({ open, onOpenChange, icon: Icon, tone, title, des
           </div>
         </div>
         <div className="flex justify-end gap-2 px-6 pt-1 pb-[22px]">{children}</div>
-      </DialogContent>
+      </DialogShell>
     </Dialog>
   );
 }
