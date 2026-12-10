@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { CATEGORIES_QUERY_KEY } from "@/features/categories/api";
 import { apiClient } from "@/lib/api/client";
-import { readApiFailure, type ApiFailure } from "@/lib/api/problem";
+import { isNotFound, readApiFailure, type ApiFailure } from "@/lib/api/problem";
 import { SUMMARY_QUERY_KEY } from "@/lib/query/keys";
 
 import { EXPENSES_QUERY_KEY, type Expense } from "./api";
@@ -51,9 +51,9 @@ export function useSaveExpense(expense?: Expense) {
       if (!response.ok) throw new ExpenseRequestError(readApiFailure(response.status, error));
     },
     onSuccess: refresh,
-    // Si el gasto ya no existe, la lista debe dejar de mostrarlo
+    // Solo si el gasto ya no existe porque con otro error recargar las categorias vaciaria el selector y taparia el error de la API
     onError: (error) => {
-      if (error instanceof ExpenseRequestError) void refresh();
+      if (error instanceof ExpenseRequestError && isNotFound(error.failure)) void refresh();
     },
   });
 }
@@ -71,7 +71,7 @@ export function useDeleteExpense(expense: Expense) {
     },
     onSuccess: refresh,
     onError: (error) => {
-      if (error instanceof ExpenseRequestError) void refresh();
+      if (error instanceof ExpenseRequestError && isNotFound(error.failure)) void refresh();
     },
   });
 }
