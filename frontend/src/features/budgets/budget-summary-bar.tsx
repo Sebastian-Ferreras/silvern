@@ -1,3 +1,4 @@
+import { EYEBROW_CLASS } from "@/components/eyebrow";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FULL_PERCENT, getBudgetUsage, type BudgetStatus } from "@/lib/budget-usage";
@@ -29,7 +30,7 @@ export function BudgetSummaryBar({ budgets, monthName }: BudgetSummaryBarProps) 
   return (
     <Card as="section" className={SUMMARY_CLASS} aria-label="Resumen de presupuestos">
       <div>
-        <div className="mb-1 text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+        <div className={cn(EYEBROW_CLASS, "mb-1")}>
           Te quedan en {monthName}
         </div>
         <b

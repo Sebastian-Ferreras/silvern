@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useId } from "react";
 
+import { EYEBROW_CLASS } from "@/components/eyebrow";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getCategoryTint } from "@/features/categories/category-tint";
@@ -11,6 +12,7 @@ import { EXPENSES_PATH } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { CategorySpendingRow } from "./category-spending-row";
+import { DASHBOARD_CARD_CLASS } from "./dashboard-card";
 
 const CATEGORY_COUNT_LABEL = { one: "categoría", other: "categorías" };
 
@@ -24,10 +26,10 @@ export function CategorySpendingCard({ categories }: CategorySpendingCardProps) 
   const topSpent = Math.max(0, ...categories.map((category) => category.spent));
 
   return (
-    <Card as="section" className="p-[18px] min-[761px]:px-6 min-[761px]:py-[22px]" aria-labelledby={titleId}>
+    <Card as="section" className={DASHBOARD_CARD_CLASS} aria-labelledby={titleId}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 id={titleId} className="text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+          <h2 id={titleId} className={EYEBROW_CLASS}>
             Gasto por categoría
           </h2>
           <div className="mt-1.5 text-2xl font-semibold tracking-[-0.03em] tabular-nums">
