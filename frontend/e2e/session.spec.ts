@@ -17,7 +17,7 @@ test.describe("sesion", () => {
     await page.getByLabel("Correo electrónico").fill(user.email);
     await page.getByLabel("Contraseña", { exact: true }).fill(user.password);
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
-    await expect(page.getByRole("heading", { name: "Panel" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Resumen del mes" })).toBeVisible();
 
     await page.getByRole("button", { name: "Cerrar sesión" }).click();
     await expect(page).toHaveURL(/\/login$/);
