@@ -2,7 +2,7 @@ import { Lock } from "lucide-react";
 import Link from "next/link";
 
 import { MessageDialog } from "@/components/feedback/message-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
 
 import type { Category } from "./api";
@@ -23,9 +23,9 @@ export function CategoryBlockedDialog({ category, open, onOpenChange }: Category
       title={`No puedes eliminar «${category.name}»`}
       description="La categoría tiene gastos o presupuestos asociados. Elimínalos o muévelos a otra categoría primero."
     >
-      <Button variant="outline" nativeButton={false} render={<Link href={`/expenses?category=${category.id}`} />}>
+      <Link href={`/expenses?category=${category.id}`} className={buttonVariants({ variant: "outline" })}>
         Ver sus gastos
-      </Button>
+      </Link>
       <DialogClose render={<Button type="button" />}>Entendido</DialogClose>
     </MessageDialog>
   );
