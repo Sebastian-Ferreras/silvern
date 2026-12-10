@@ -5,9 +5,11 @@ import { useState } from "react";
 
 import { EmptyState } from "@/components/feedback/empty-state";
 import { ErrorState } from "@/components/feedback/error-state";
+import { NotFoundDialog } from "@/components/feedback/not-found-dialog";
 import { Ledger } from "@/components/ledger/ledger";
 import { LedgerSkeleton } from "@/components/ledger/ledger-skeleton";
 import { Pager } from "@/components/ledger/pager";
+import { useListPage } from "@/components/ledger/use-list-page";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getCategoryTint } from "@/features/categories/category-tint";
@@ -18,7 +20,6 @@ import { PAYMENT_METHODS } from "./payment-methods";
 import { ExpenseFilterBar } from "./expense-filters";
 import { ExpenseDeleteButton } from "./expense-delete-button";
 import { ExpenseFormDialog } from "./expense-form-dialog";
-import { ExpenseNotFoundDialog } from "./expense-not-found-dialog";
 import { NewExpenseButton } from "./new-expense-button";
 import { useExpenseFilters } from "./use-expense-filters";
 import { useExpenses } from "./use-expenses";
@@ -59,23 +60,21 @@ export function ExpenseLedger() {
   return (
     <>
       <ExpenseLedgerContent onNotFound={() => setNotFoundOpen(true)} />
-      <ExpenseNotFoundDialog open={notFoundOpen} onOpenChange={setNotFoundOpen} />
+      <NotFoundDialog
+        open={notFoundOpen}
+        onOpenChange={setNotFoundOpen}
+        title="Este gasto ya no existe"
+        description="Puede que lo hayas eliminado desde otra pestaña. Actualizamos la lista para que veas lo más reciente."
+      />
     </>
   );
 }
 
 function ExpenseLedgerContent({ onNotFound }: { onNotFound: () => void }) {
   const { filters, activeCount, hasInvalidRange, updateFilters, clearFilters } = useExpenseFilters();
-  const filtersKey = JSON.stringify(filters);
-  const [pageState, setPageState] = useState({ key: filtersKey, page: 1 });
-  // Al cambiar los filtros se vuelve a la primera pagina sin un efecto
-  const page = pageState.key === filtersKey ? pageState.page : 1;
+  const { page, setPage, fixEmptyPage } = useListPage(filters);
   const { data, isPending, isError, refetch } = useExpenses(page, filters, !hasInvalidRange);
-
-  // Si se elimina el ultimo gasto de la ultima pagina, esa pagina deja de existir
-  if (data && page > 1 && data.items.length === 0 && data.totalCount > 0) {
-    setPageState({ key: filtersKey, page: data.totalPages });
-  }
+  fixEmptyPage(data);
 
   const filterBar = (
     <ExpenseFilterBar
@@ -157,7 +156,7 @@ function ExpenseLedgerContent({ onNotFound }: { onNotFound: () => void }) {
             pageSize={EXPENSES_PAGE_SIZE}
             totalCount={data.totalCount}
             totalPages={data.totalPages}
-            onPageChange={(next) => setPageState({ key: filtersKey, page: next })}
+            onPageChange={setPage}
           />
         </>
       )}

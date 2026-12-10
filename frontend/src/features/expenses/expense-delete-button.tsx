@@ -7,10 +7,11 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/feedback/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { isNetworkError, isNotFound, OFFLINE_MESSAGE } from "@/lib/api/problem";
+import { ApiRequestError } from "@/lib/api/request-error";
 import { formatMoney, formatShortDate } from "@/lib/format";
 
 import { NO_DESCRIPTION_LABEL, type Expense } from "./api";
-import { ExpenseRequestError, useDeleteExpense } from "./use-expense-mutations";
+import { useDeleteExpense } from "./use-expense-mutations";
 
 type ExpenseDeleteButtonProps = {
   expense: Expense;
@@ -28,12 +29,12 @@ export function ExpenseDeleteButton({ expense, onNotFound }: ExpenseDeleteButton
       await mutateAsync();
     } catch (error) {
       setOpen(false);
-      if (error instanceof ExpenseRequestError && isNotFound(error.failure)) {
+      if (error instanceof ApiRequestError && isNotFound(error.failure)) {
         onNotFound();
         return;
       }
       toast.error("No pudimos eliminar el gasto", {
-        description: error instanceof ExpenseRequestError ? error.message : isNetworkError(error) ? OFFLINE_MESSAGE : undefined,
+        description: error instanceof ApiRequestError ? error.message : isNetworkError(error) ? OFFLINE_MESSAGE : undefined,
       });
       return;
     }

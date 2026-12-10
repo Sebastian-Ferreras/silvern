@@ -18,12 +18,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAllCategories } from "@/features/categories/use-all-categories";
 import { toAmountInput } from "@/lib/amount";
 import { fieldError, isNetworkError, isNotFound, OFFLINE_MESSAGE } from "@/lib/api/problem";
+import { ApiRequestError } from "@/lib/api/request-error";
 import { toIsoDate } from "@/lib/format";
 
 import type { Expense } from "./api";
 import { PAYMENT_METHODS, type PaymentMethod } from "./payment-methods";
 import { EXPENSE_DESCRIPTION_MAX_LENGTH, expenseSchema, isPaymentMethod, type ExpenseValues } from "./schemas";
-import { ExpenseRequestError, useSaveExpense } from "./use-expense-mutations";
+import { useSaveExpense } from "./use-expense-mutations";
 
 const FIELD_NAMES: FieldPath<ExpenseValues>[] = ["amount", "date", "categoryId", "paymentMethod", "description"];
 const PAYMENT_OPTIONS = Object.entries(PAYMENT_METHODS).map(([value, { label, icon }]) => ({
@@ -99,7 +100,7 @@ function ExpenseForm({ expense, today, onSaved, onNotFound }: ExpenseFormProps) 
     try {
       await mutateAsync(values);
     } catch (error) {
-      if (!(error instanceof ExpenseRequestError)) {
+      if (!(error instanceof ApiRequestError)) {
         toast.error("No pudimos guardar el gasto", {
           description: isNetworkError(error) ? OFFLINE_MESSAGE : undefined,
         });
