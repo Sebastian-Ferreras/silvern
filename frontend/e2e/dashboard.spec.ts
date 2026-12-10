@@ -255,3 +255,103 @@ test.describe("panel, gasto por categoria", () => {
     await expect(page).toHaveURL(/\/expenses$/);
   });
 });
+
+function budgetTotalCard(page: Page) {
+  return page.getByRole("region", { name: "Presupuesto total" });
+}
+
+function budgetStat(page: Page, label: "Gastado" | "Límite" | "Disponible") {
+  return budgetTotalCard(page)
+    .locator("dl > div")
+    .filter({ has: page.getByText(label, { exact: true }) })
+    .locator("dd");
+}
+
+test.describe("panel, presupuesto total", () => {
+  test("suma los limites y lo gastado de las categorias con presupuesto", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await seedCategory(request, session, { name: "Comida", spent: 450, limit: 600 });
+    await seedCategory(request, session, { name: "Transporte", spent: 900, limit: 1000 });
+    await seedCategory(request, session, { name: "Hogar", spent: 120 });
+    const { categories } = await fetchSummary(request, session, 2026, 12);
+    const budgeted = categories.filter((category) => category.budget !== null);
+    const limit = budgeted.reduce((total, category) => total + (category.budget ?? 0), 0);
+    const spent = budgeted.reduce((total, category) => total + category.spent, 0);
+    expect({ limit, spent }).toEqual({ limit: 1600, spent: 1350 });
+
+    await page.goto(DECEMBER_2026);
+
+    await expect(budgetStat(page, "Gastado")).toHaveText(formatMoney(spent));
+    await expect(budgetStat(page, "Límite")).toHaveText(formatMoney(limit));
+    await expect(budgetStat(page, "Disponible")).toHaveText(formatMoney(limit - spent));
+    await expect(budgetStat(page, "Disponible")).toHaveClass(/text-positive/);
+    await expect(budgetTotalCard(page)).toContainText(`${Math.round((spent / limit) * 100)} %`);
+    await expect(budgetTotalCard(page)).toContainText("usado");
+  });
+
+  test("un disponible negativo se muestra en rojo", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await seedCategory(request, session, { name: "Ocio", spent: 650, limit: 500 });
+
+    await page.goto(DECEMBER_2026);
+
+    await expect(budgetStat(page, "Disponible")).toHaveText("−$150.00");
+    await expect(budgetStat(page, "Disponible")).toHaveClass(/text-destructive/);
+    await expect(budgetTotalCard(page)).toContainText("130 %");
+  });
+
+  test("lista las categorias excedidas con su exceso", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await seedCategory(request, session, { name: "Ocio", spent: 650, limit: 500 });
+    await seedCategory(request, session, { name: "Cine", spent: 300, limit: 200 });
+    await seedCategory(request, session, { name: "Comida", spent: 100, limit: 400 });
+
+    await page.goto(DECEMBER_2026);
+
+    const overCard = page.getByRole("region", { name: "2 categorías excedidas" });
+    await expect(overCard).toContainText("Pasaron su límite de diciembre");
+    await expect(overCard.getByRole("listitem")).toHaveCount(2);
+    await expect(overCard.getByRole("listitem").filter({ hasText: "Ocio" })).toContainText("+$150.00");
+    await expect(overCard.getByRole("listitem").filter({ hasText: "Cine" })).toContainText("+$100.00");
+    await expect(overCard).not.toContainText("Comida");
+
+    await overCard.getByRole("link", { name: "Ver presupuestos" }).click();
+
+    await expect(page).toHaveURL(/\/budgets$/);
+  });
+
+  test("una sola categoria excedida se nombra en singular", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await seedCategory(request, session, { name: "Ropa", spent: 210, limit: 200 });
+
+    await page.goto(DECEMBER_2026);
+
+    await expect(page.getByRole("region", { name: "1 categoría excedida" })).toContainText("+$10.00");
+  });
+
+  test("sin categorias sobre su limite muestra todo en orden", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await seedCategory(request, session, { name: "Salud", spent: 400, limit: 400 });
+
+    await page.goto(DECEMBER_2026);
+
+    await expect(page.getByRole("region", { name: "Todo en orden" })).toContainText(
+      "Ninguna categoría pasó su límite este mes.",
+    );
+    await expect(page.getByText(/excedidas?$/)).toHaveCount(0);
+  });
+
+  test("sin presupuestos en el mes invita a crear uno", async ({ page, request }) => {
+    const session = await signInNewUser(page, request);
+    await seedCategory(request, session, { name: "Libros", spent: 90 });
+
+    await page.goto(DECEMBER_2026);
+
+    await expect(page.getByRole("heading", { name: "Sin presupuestos este mes" })).toBeVisible();
+    await expect(budgetTotalCard(page)).toHaveCount(0);
+
+    await page.getByRole("link", { name: "Crear presupuesto" }).click();
+
+    await expect(page).toHaveURL(/\/budgets$/);
+  });
+});
