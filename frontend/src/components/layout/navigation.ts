@@ -15,9 +15,9 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: "Organización",
+    label: "Organizacion",
     items: [
-      { href: CATEGORIES_PATH, label: "Categorías", icon: Tag },
+      { href: CATEGORIES_PATH, label: "Categorias", icon: Tag },
       { href: BUDGETS_PATH, label: "Presupuestos", icon: Target },
     ],
   },
